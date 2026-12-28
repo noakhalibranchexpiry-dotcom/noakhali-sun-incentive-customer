@@ -1,4 +1,4 @@
-﻿name: Update incentive data from Bizom
+name: Update incentive data from Bizom
 on:
   schedule:
     - cron: '7,22,37,52 2-17 * * *'
