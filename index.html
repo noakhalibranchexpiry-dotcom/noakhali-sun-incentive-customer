@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Incentive Customer</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f8;color:#222}header{background:#0b6e4f;color:#fff;padding:14px}h1{font-size:19px;margin:0}.upd{font-size:12px;opacity:.85;margin-top:3px}.box{padding:12px}input{width:100%;box-sizing:border-box;padding:13px;font-size:17px;border:1px solid #bbb;border-radius:10px}.hint{font-size:13px;color:#555;margin:8px 2px}.card{background:#fff;border-radius:12px;padding:14px;margin:12px;box-shadow:0 1px 4px #0002}.name{font-size:18px;font-weight:700}.sub{color:#555;font-size:14px;margin-top:2px}table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}td,th{padding:7px 4px;border-bottom:1px solid #eee;text-align:left}td.r,th.r{text-align:right}.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eee;font-size:15px}.row b{text-align:right}.net{font-size:18px;color:#0b6e4f}.tap{cursor:pointer}.tap:active{background:#eef7f2}</style></head>
+<body><header><h1>Incentive Customer</h1><div class="upd" id="upd">Loading...</div></header>
+<div class="box"><input id="q" placeholder="Customer ID / SUN ID / Name / CSR code (01)" oninput="go()">
+<div class="hint">Customer ID dile details + invoice, CSR code 01-07 dile tar sob customer</div></div>
+<div id="out"></div>
+<script>
+let D=null;const fmt=n=>(n||0).toLocaleString('en-IN');
+fetch('data.json?t='+Date.now()).then(r=>r.json()).then(d=>{D=d;document.getElementById('upd').textContent='Updated: '+d.updated+' | '+d.cust.length+' customers';});
+function go(){const q=document.getElementById('q').value.trim().toLowerCase(),o=document.getElementById('out');if(!D||!q){o.innerHTML='';return;}
+if(/^(0?[1-7]|mhlnoakhali0?[1-7])$/.test(q)){const csr='mhlnoakhali0'+q.slice(-1),list=D.cust.filter(c=>c.csr===csr);
+o.innerHTML='<div class="card"><div class="name">'+csr+' ('+list.length+' customer)</div><table><tr><th>Customer</th><th class="r">Gross</th><th class="r">Net</th></tr>'+
+list.map(c=>'<tr class="tap" onclick="show(\''+c.outlet+'\')"><td><b>'+c.name+'</b><br><span class="sub">'+c.outlet+' | '+c.beat+'</span></td><td class="r">'+fmt(c.gross)+'</td><td class="r"><b>'+fmt(c.net)+'</b></td></tr>').join('')+'</table></div>';return;}
+const list=D.cust.filter(c=>c.outlet.includes(q)||(c.sun||'').toLowerCase().includes(q)||(c.name||'').toLowerCase().includes(q)).slice(0,20);
+o.innerHTML=list.length?list.map(c=>card(c)).join(''):'<div class="card">Pawa jayni. ID ta check koren.</div>';}
+function show(id){document.getElementById('q').value=id;go();window.scrollTo(0,0);}
+function card(c){return '<div class="card"><div class="name">'+c.name+'</div><div class="sub">'+c.addr+'</div><div class="sub">Outlet ID: '+c.outlet+' | SUN ID: '+(c.sun||'-')+'</div><div class="sub">Beat: '+c.beat+' | CSR: '+c.csr+'</div>'+
+'<div class="row"><span>Gross Sales</span><b>'+fmt(c.gross)+'</b></div><div class="row"><span>Offer / Discount / FOC</span><b>'+fmt(c.offer)+'</b></div><div class="row"><span>Expiry Return</span><b>'+fmt(c.expiry)+'</b></div><div class="row"><span>Last Month Incentive</span><b>'+fmt(c.lastinc)+'</b></div><div class="row net"><span>Net Sales</span><b>'+fmt(c.net)+'</b></div><div class="row"><span>2+ Invoice in a Single Day</span><b>'+(c.two||'-')+'</b></div>'+
+(c.inv.length?'<table><tr><th>Date</th><th>Invoice No</th><th class="r">Amount</th></tr>'+c.inv.map(i=>'<tr><td>'+i.date+'</td><td>'+i.no+'</td><td class="r">'+fmt(i.amt)+'</td></tr>').join('')+'<tr><td colspan="2"><b>Total ('+c.inv.length+' invoice)</b></td><td class="r"><b>'+fmt(c.inv.reduce((s,i)=>s+i.amt,0))+'</b></td></tr></table>':'<div class="sub" style="margin-top:10px">Ei mashe invoice nai</div>')+'</div>';}
+</script></body></html>
