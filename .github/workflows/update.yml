@@ -1,0 +1,31 @@
+﻿name: Update incentive data from Bizom
+on:
+  schedule:
+    - cron: '7,22,37,52 2-17 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: bizom-update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TZ: Asia/Dhaka
+      BIZOM_USERNAME: ${{ secrets.BIZOM_USERNAME }}
+      BIZOM_PASSWORD: ${{ secrets.BIZOM_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: node robot/download.js
+      - run: python3 robot/build.py
+      - name: Publish updated data
+        run: |
+          git config user.name "bizom-robot"
+          git config user.email "robot@users.noreply.github.com"
+          git add data.json all.json
+          git diff --cached --quiet || git commit -m "Bizom data update $(date '+%d %b %Y %I:%M %p')"
+          git push
