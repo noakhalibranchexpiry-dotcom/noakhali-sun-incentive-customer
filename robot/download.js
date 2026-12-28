@@ -18,7 +18,7 @@ const TO=fmt(new Date(now.getFullYear(),now.getMonth()+1,0));
   if(page.url().includes('/users/login')){
    await page.type('#username',process.env.BIZOM_USERNAME);
    await page.type('#password',process.env.BIZOM_PASSWORD);
-   await page.click('#login');await sleep(8000);
+   console.log('user len',(process.env.BIZOM_USERNAME||'').length,'pass len',(process.env.BIZOM_PASSWORD||'').length);await page.click('#login');await sleep(8000);console.log('after login',page.url());console.log((await page.evaluate(()=>document.body.innerText)).slice(0,800));
    await page.goto('https://reports.bizom.in/reports/view/'+id,{waitUntil:'networkidle2',timeout:60000});
    if(page.url().includes('/users/login')){console.log('URL',page.url());console.log((await page.evaluate(()=>document.body.innerText)).slice(0,500));throw new Error('Login failed');}
   }
