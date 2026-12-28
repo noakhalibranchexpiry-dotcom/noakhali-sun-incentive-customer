@@ -20,7 +20,7 @@ const TO=fmt(new Date(now.getFullYear(),now.getMonth()+1,0));
    await page.type('#password',process.env.BIZOM_PASSWORD);
    await page.click('#login');await sleep(8000);
    await page.goto('https://reports.bizom.in/reports/view/'+id,{waitUntil:'networkidle2',timeout:60000});
-   if(page.url().includes('/users/login'))throw new Error('Login failed');
+   if(page.url().includes('/users/login')){console.log('URL',page.url());console.log((await page.evaluate(()=>document.body.innerText)).slice(0,500));throw new Error('Login failed');}
   }
   await page.waitForSelector('#'+elid,{timeout:30000});await sleep(3000);
   const sel=await page.evaluate((elid,branches)=>{
