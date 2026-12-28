@@ -10,8 +10,8 @@ let D=null;const fmt=n=>(n||0).toLocaleString('en-IN');
 fetch('data.json?t='+Date.now()).then(r=>r.json()).then(d=>{D=d;document.getElementById('upd').textContent='Updated: '+d.updated+' | '+d.cust.length+' customers';});
 function go(){const q=document.getElementById('q').value.trim().toLowerCase(),o=document.getElementById('out');if(!D||!q){o.innerHTML='';return;}
 if(/^(0?[1-7]|mhlnoakhali0?[1-7])$/.test(q)){const csr='mhlnoakhali0'+q.slice(-1),list=D.cust.filter(c=>c.csr===csr);
-o.innerHTML='<div class="card"><div class="name">'+csr+' ('+list.length+' customer)</div><table><tr><th>Customer</th><th class="r">Gross</th><th class="r">Net</th></tr>'+
-list.map(c=>'<tr class="tap" onclick="show(\''+c.outlet+'\')"><td><b>'+c.name+'</b><br><span class="sub">'+c.outlet+' | '+c.beat+'</span></td><td class="r">'+fmt(c.gross)+'</td><td class="r"><b>'+fmt(c.net)+'</b></td></tr>').join('')+'</table></div>';return;}
+o.innerHTML='<div class="card"><div class="name">'+csr+' ('+list.length+' customer)</div><div style="overflow-x:auto"><table><tr><th>Customer</th><th class="r">Gross</th><th class="r">Offer</th><th class="r">Expiry</th><th class="r">Last Inc.</th><th class="r">Net</th></tr>'+
+list.map(c=>'<tr class="tap" onclick="show(\''+c.outlet+'\')"><td><b>'+c.name+'</b><br><span class="sub">'+c.outlet+' | '+c.beat+'</span></td><td class="r">'+fmt(c.gross)+'</td><td class="r">'+fmt(c.offer)+'</td><td class="r">'+fmt(c.expiry)+'</td><td class="r">'+fmt(c.lastinc)+'</td><td class="r"><b>'+fmt(c.net)+'</b></td></tr>').join('')+'</table></div></div>';return;}
 const list=D.cust.filter(c=>c.outlet.includes(q)||(c.sun||'').toLowerCase().includes(q)||(c.name||'').toLowerCase().includes(q)).slice(0,20);
 o.innerHTML=list.length?list.map(c=>card(c)).join(''):'<div class="card">Pawa jayni. ID ta check koren.</div>';}
 function show(id){document.getElementById('q').value=id;go();window.scrollTo(0,0);}
