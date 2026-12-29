@@ -1,3 +1,4 @@
+import re
 import csv,json,os,sys,collections,datetime
 root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 dl=sys.argv[1] if len(sys.argv)>1 else os.path.join(root,'downloads')
@@ -160,8 +161,13 @@ with open(os.path.join(dl,'7719.csv'),encoding='utf-8-sig') as fh:
         low=[v.lower() for v in vals]
         csr=next((v for v in low if v in csrs),'')
         if not csr: continue
-        typ='cash' if any('cash' in v for v in low) else ('credit' if any(v=='credit' for v in low) else '')
-        credit.append({'inv':(r.get('Invoice_No') or '').strip(),'outlet':(r.get('Outlet_ID') or '').strip(),'name':(r.get('Outlet_Name') or '').strip(),'beat':(r.get('Beat') or '').strip(),'date':(r.get('Invoice_Date') or '').strip()[:10],'amt':round(num(r.get('Invoice_Amount'))),'out':round(num(r.get('Total_Outstanding'))),'days':int(num(r.get('Total_Credit_Days'))),'remarks':(r.get('Remarks') or '').strip(),'sap':(r.get('SAP_Code') or '').strip(),'csr':csr,'type':typ})
+        typ=(r.get('Outlet_Type') or '').strip().lower()
+        rem=(r.get('Remarks') or '').strip()
+        if typ=='credit': rem='Credit'
+        elif typ=='cash':
+            if not re.fullmatch(r'[\s,;.\-]*cash\s*(over\s*)?due[\s,;.\-]*',rem,re.I): continue
+        else: continue
+        credit.append({'inv':(r.get('Invoice_No') or '').strip(),'outlet':(r.get('Outlet_ID') or '').strip(),'name':(r.get('Outlet_Name') or '').strip(),'beat':(r.get('Beat') or '').strip(),'date':(r.get('Invoice_Date') or '').strip()[:10],'amt':round(num(r.get('Invoice_Amount'))),'out':round(num(r.get('Total_Outstanding'))),'days':int(num(r.get('Total_Credit_Days'))),'remarks':rem,'sap':(r.get('SAP_Code') or '').strip(),'csr':csr,'type':typ})
 credit.sort(key=lambda x:-x['out'])
 json.dump({'updated':now.strftime('%d %b %Y, %I:%M %p'),'rows':credit},open(os.path.join(outdir,'credit.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print('credit',len(credit),'total',sum(x['out'] for x in credit),'types',sorted(set(x['type'] for x in credit)),'csr',sorted(set(x['csr'] for x in credit)))
