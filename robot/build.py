@@ -75,7 +75,7 @@ with open(os.path.join(dl,'7862.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
         ym=(r['Return_Date'] or '')[:7]
         if ym not in window: continue
-        if any(k and 'dse' in k.lower() and str(v or '').strip().upper()=='MHLBD25' for k,v in r.items()): continue
+        if not any(k and 'dse' in k.lower() and str(v or '').strip().lower() in {'mhlnoakhali0'+str(i) for i in range(1,8)} for k,v in r.items()): continue
         (exp if ym==YM else exp3)[r['Outlet_ID'].strip()][(r['Document_ID'].strip(),dstr(r['Return_Date']))]+=num(r['Return_Value'])
         keep=[(k,str(v).strip()) for k,v in r.items() if k and v and str(v).strip() and any(t in k.lower() for t in ('material','product','sku','item','batch','expiry','size','qty','quantity','box','tp','price','rate','value','amount','free','discount','vat','net','reason')) and not any(t in k.lower() for t in ('outlet','document','distributor','route','dse','login','phone','return_date'))]
         if keep: explines[ym].setdefault(r['Document_ID'].strip(),[]).append(keep)
