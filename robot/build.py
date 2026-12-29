@@ -33,15 +33,22 @@ if mode!='full':
     c=json.load(open(os.path.join(root,'prev3.json'),encoding='utf-8'))
     prevsale.update(c['sale']); prevret.update(c['ret']); sale4.update(c['active']); detail.update(c.get('detail',{}))
     print('prev3 cache',c['date'],c['months'],'active',len(c['active']))
+lines=collections.defaultdict(lambda:collections.defaultdict(list))
 with open(os.path.join(dl,'7634.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
         ym=(r['Invoice_Date'] or '')[:7]
         if ym not in window: continue
         oid=r['Outlet_ID'].strip(); sale4.add(oid)
+        if mode=='full' or ym==YM:
+            ck=ym+'-'+str((int(r['Invoice_Date'][8:10])-1)//10+1)
+            lines[ck][r['Invoice_No'].strip()].append([(r.get('Material_Code') or '').strip(),(r.get('Material_Description') or '').strip(),(r.get('Size') or '').strip(),(r.get('Batch') or '').strip(),dstr(r.get('Expiry_Date')),num(r.get('Quantity')),num(r.get('Box')),round(num(r.get('TP_Per_Unit')),2),round(num(r.get('TP_Value')),2),round(num(r.get('Net_Discount_Value')),2),round(num(r.get('Net_Promotion_Value'))+num(r.get('Net_Free_Item_Value')),2),round(num(r.get('VAT(17.4%)')),2),round(num(r.get('Net_Line_Value')),2)])
         if ym in prev3: prevsale[oid]+=num(r.get('TP_Value')); activeprev.add(oid); inv3[oid][(r['Invoice_No'].strip(),dstr(r['Invoice_Date']))]+=num(r.get('TP_Value'))
         if ym!=YM: continue
         inv[oid][(r['Invoice_No'].strip(),dstr(r['Invoice_Date']))]+=num(r.get('TP_Value'))
         offer[oid]+=num(r['Net_Discount_Value'])+num(r['Net_Promotion_Value'])+num(r['Net_Free_Item_Value'])
+for ck,v in lines.items():
+    json.dump(v,open(os.path.join(outdir,'lines-'+ck+'.json'),'w',encoding='utf-8'),separators=(',',':'))
+    print('lines',ck,len(v),'invoices')
 ret=collections.defaultdict(lambda:collections.defaultdict(float))
 with open(os.path.join(dl,'7712.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
