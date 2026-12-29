@@ -14,15 +14,15 @@ const TO=fmt(new Date(now.getFullYear(),now.getMonth()+1,0));
  await client.send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:DL,eventsEnabled:true});
  for(const [id,from] of [[7634,FROM4],[7712,FROM4],[7862,FROM],[6421,null]]){
   console.log('Report',id,from||'(as is)','to',from?TO:'');
-  await page.goto('https://reports.bizom.in/reports/view/'+id,{waitUntil:'networkidle2',timeout:60000});
+  await page.goto('https://reports.bizom.in/reports/view/'+id,{waitUntil:'domcontentloaded',timeout:180000});
   if(page.url().includes('/users/login')){
    await page.type('#username',process.env.BIZOM_USERNAME);
    await page.type('#password',process.env.BIZOM_PASSWORD);
    console.log('user len',(process.env.BIZOM_USERNAME||'').length,'pass len',(process.env.BIZOM_PASSWORD||'').length);await page.click('#login');await sleep(8000);console.log('after login',page.url());console.log((await page.evaluate(()=>document.body.innerText)).slice(0,800));
-   await page.goto('https://reports.bizom.in/reports/view/'+id,{waitUntil:'networkidle2',timeout:60000});
+   await page.goto('https://reports.bizom.in/reports/view/'+id,{waitUntil:'domcontentloaded',timeout:180000});
    if(page.url().includes('/users/login')){console.log('URL',page.url());console.log((await page.evaluate(()=>document.body.innerText)).slice(0,500));throw new Error('Login failed');}
   }
-  await page.waitForSelector('#reportsUpdateButton',{timeout:30000});await sleep(3000);
+  await page.waitForSelector('#reportsUpdateButton',{timeout:120000});await sleep(3000);
   if(from){
    const ok=await page.evaluate((f,t)=>{const a=document.getElementById('fromdate0'),b=document.getElementById('todate0');if(!a||!b)return false;a.value=f;b.value=t;return true;},from,TO);
    console.log('Date set',ok,from,TO);
