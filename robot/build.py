@@ -70,6 +70,9 @@ def figures(oid):
     expiry=round(sum(x['amt'] for x in e))
     return i,t,e,gross,expiry,round(prevsale[oid]-prevret[oid]),round(prevsale[oid]),round(prevret[oid]),order,cmret
 ref=json.load(open(os.path.join(root,'reference.json'),encoding='utf-8'))
+_y,_m=int(YM[:4]),int(YM[5:7]); _pm=f'{_y-1}-12' if _m==1 else f'{_y}-{_m-1:02d}'
+if ref.get('inc_month')!=_pm:
+    for _c in ref['inc']: _c['lastinc']=0
 cust=[]
 for c in ref['inc']:
     oid=c['outlet']; i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret=figures(oid)
