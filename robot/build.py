@@ -118,3 +118,21 @@ lastinv=datetime.datetime.strptime(lastinv[:10],'%Y-%m-%d').strftime('%d %b %Y')
 json.dump({'updated':now.strftime('%d %b %Y, %I:%M %p'),'lastinv':lastinv,'cust':allcust},open(os.path.join(outdir,'all.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 json.dump({'updated':now.strftime('%d %b %Y, %I:%M %p'),'cust':cust},open(os.path.join(outdir,'data.json'),'w',encoding='utf-8'),ensure_ascii=False)
 print('built',len(cust),'inc,',len(allcust),'all, gross total',sum(c['gross'] for c in cust))
+# --- cross check: recount Bizom CSV vs built report ---
+def recount(fn):
+    rows=0; docs=set(); amt=0.0
+    with open(os.path.join(dl,fn),encoding='utf-8-sig') as fh:
+        for r in csv.DictReader(fh):
+            if (r['Invoice_Date'] or '')[:7]!=YM: continue
+            rows+=1; docs.add(r['Invoice_No'].strip()); amt+=num(r.get('TP_Value'))
+    return rows,len(docs),round(amt)
+sr,si,sa=recount('7634.csv'); rr,ri,ra=recount('7712.csv')
+outs={c['outlet'] for c in allcust}
+bi=sum(len(c['inv']) for c in allcust); ba=sum(x['amt'] for c in allcust for x in c['inv'])
+br=sum(x['amt'] for c in allcust for x in c['ret'])
+di=sum(len(inv[o]) for o in inv if o not in outs); da=round(sum(inv[o].values() for o in inv if o not in outs))
+dr=round(sum(ret[o].values() for o in ret if o not in outs))
+ok=(si==bi+di and abs(sa-ba-da)<=max(bi,1) and abs(ra-br-dr)<=max(ri,1))
+chk={'ok':ok,'updated':now.strftime('%d %b %Y, %I:%M %p'),'sale_rows':sr,'sale_inv':si,'sale_amt':sa,'built_inv':bi,'built_amt':ba,'drop_inv':di,'drop_amt':da,'ret_rows':rr,'ret_amt':ra,'built_ret':br,'drop_ret':dr}
+json.dump(chk,open(os.path.join(outdir,'check.json'),'w',encoding='utf-8'))
+print('CHECK',chk)
