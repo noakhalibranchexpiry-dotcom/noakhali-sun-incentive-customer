@@ -1,7 +1,8 @@
 name: Update incentive data from Bizom
 on:
   schedule:
-    - cron: '7,22,37,52 2-17 * * *'
+    - cron: '7 3,6,9,12,15 * * *'
+    - cron: '45 17 * * *'
   workflow_dispatch:
     inputs:
       full:
