@@ -150,3 +150,18 @@ ok=(si==bi+di and abs(sa-ba-da)<=max(bi,1) and abs(ra-br-dr)<=max(ri,1))
 chk={'ok':ok,'updated':now.strftime('%d %b %Y, %I:%M %p'),'sale_rows':sr,'sale_inv':si,'sale_amt':sa,'built_inv':bi,'built_amt':ba,'drop_inv':di,'drop_amt':da,'ret_rows':rr,'ret_amt':ra,'built_ret':br,'drop_ret':dr}
 json.dump(chk,open(os.path.join(outdir,'check.json'),'w',encoding='utf-8'))
 print('CHECK',chk)
+# --- credit report 7719 ---
+csrs={'mhlnoakhali0'+str(i) for i in range(1,8)}
+credit=[]
+with open(os.path.join(dl,'7719.csv'),encoding='utf-8-sig') as fh:
+    for r in csv.DictReader(fh):
+        vals=[str(v or '').strip() for v in r.values()]
+        low=[v.lower() for v in vals]
+        csr=next((v for v in low if v in csrs),'')
+        if not csr: continue
+        typ='cash' if any('cash' in v for v in low) else ('credit' if any(v=='credit' for v in low) else '')
+        credit.append({'inv':(r.get('Invoice_No') or '').strip(),'outlet':(r.get('Outlet_ID') or '').strip(),'name':(r.get('Outlet_Name') or '').strip(),'beat':(r.get('Beat') or '').strip(),'date':(r.get('Invoice_Date') or '').strip()[:10],'amt':round(num(r.get('Invoice_Amount'))),'out':round(num(r.get('Total_Outstanding'))),'days':int(num(r.get('Total_Credit_Days'))),'remarks':(r.get('Remarks') or '').strip(),'sap':(r.get('SAP_Code') or '').strip(),'csr':csr,'type':typ})
+credit.sort(key=lambda x:-x['out'])
+json.dump({'updated':now.strftime('%d %b %Y, %I:%M %p'),'rows':credit},open(os.path.join(outdir,'credit.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
+print('credit',len(credit),'total',sum(x['out'] for x in credit),'types',sorted(set(x['type'] for x in credit)),'csr',sorted(set(x['csr'] for x in credit)))
+
