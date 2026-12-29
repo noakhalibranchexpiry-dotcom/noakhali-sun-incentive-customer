@@ -26,9 +26,13 @@ offer=collections.defaultdict(float)
 sale4=set(); prevsale=collections.defaultdict(float); prevret=collections.defaultdict(float); activeprev=set()
 mode=open(os.path.join(dl,'mode.txt')).read().strip() if os.path.exists(os.path.join(dl,'mode.txt')) else 'full'
 print('mode',mode)
-for fn in ('7634.csv','7712.csv'):
+for fn in ('7634.csv','7712.csv','7719.csv'):
     hdr=next(csv.reader(open(os.path.join(dl,fn),encoding='utf-8-sig')))
     print(fn,hdr)
+    if fn=='7719.csv':
+        rd=csv.DictReader(open(os.path.join(dl,fn),encoding='utf-8-sig'))
+        rows=list(rd); print('7719 rows',len(rows))
+        [print('7719 sample',r) for r in rows[:2]]
 if mode!='full':
     c=json.load(open(os.path.join(root,'prev3.json'),encoding='utf-8'))
     prevsale.update(c['sale']); prevret.update(c['ret']); sale4.update(c['active']); detail.update(c.get('detail',{}))
