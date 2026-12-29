@@ -166,6 +166,7 @@ with open(os.path.join(dl,'7719.csv'),encoding='utf-8-sig') as fh:
         if typ=='credit': rem='Credit'
         elif typ=='cash':
             if not re.fullmatch(r'[\s,;.\-]*cash\s*(over\s*)?due[\s,;.\-]*',rem,re.I): continue
+            rem='Cash Overdue'
         else: continue
         credit.append({'inv':(r.get('Invoice_No') or '').strip(),'outlet':(r.get('Outlet_ID') or '').strip(),'name':(r.get('Outlet_Name') or '').strip(),'beat':(r.get('Beat') or '').strip(),'date':(r.get('Invoice_Date') or '').strip()[:10],'amt':round(num(r.get('Invoice_Amount'))),'out':round(num(r.get('Total_Outstanding'))),'days':int(num(r.get('Total_Credit_Days'))),'remarks':rem,'sap':(r.get('SAP_Code') or '').strip(),'csr':csr,'type':typ})
 credit.sort(key=lambda x:-x['out'])
