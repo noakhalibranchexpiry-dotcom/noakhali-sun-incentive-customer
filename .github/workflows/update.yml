@@ -34,7 +34,7 @@ jobs:
         run: |
           git config user.name "bizom-robot"
           git config user.email "robot@users.noreply.github.com"
-          git add check.json data.json all.json prev3.json lines-*.json explines-*.json
+          git add credit.json check.json data.json all.json prev3.json lines-*.json explines-*.json
           git diff --cached --quiet || git commit -m "Bizom data update $(date '+%d %b %Y %I:%M %p')"
           git pull --rebase origin main
           git push
