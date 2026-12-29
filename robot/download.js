@@ -1,25 +1,30 @@
 const puppeteer=require('puppeteer');const fs=require('fs');const path=require('path');const {execSync}=require('child_process');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const go=async(page,id)=>{for(let a=1;a<=3;a++){try{await page.goto('https://reports.bizom.in/reports/view/'+id,{waitUntil:'commit',timeout:60000});return;}catch(e){console.log('Page ashe nai',id,'chesta',a);await sleep(5000);}}throw new Error('Page load holo na '+id);};
 const DL=path.resolve(__dirname,'..','downloads');
 const now=new Date();const pad=n=>String(n).padStart(2,'0');
 const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const FROM=fmt(new Date(now.getFullYear(),now.getMonth(),1));
 const FROM4=fmt(new Date(now.getFullYear(),now.getMonth()-3,1));
 const TO=fmt(new Date(now.getFullYear(),now.getMonth()+1,0));
+const prevMonths=[3,2,1].map(i=>fmt(new Date(now.getFullYear(),now.getMonth()-i,1)).slice(0,7));
+let FULL=true;
+try{const c=JSON.parse(fs.readFileSync(path.resolve(__dirname,'..','prev3.json'),'utf8'));FULL=!(c.date===fmt(now)&&JSON.stringify(c.months)===JSON.stringify(prevMonths));}catch(e){}
+if(process.env.FULL==='1')FULL=true;
 (async()=>{
- fs.mkdirSync(DL,{recursive:true});
+ fs.mkdirSync(DL,{recursive:true});fs.writeFileSync(path.join(DL,'mode.txt'),FULL?'full':'current');console.log('Mode',FULL?'FULL 4 month':'CURRENT month only');
  const browser=await puppeteer.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const page=await browser.newPage();
  const client=await page.createCDPSession();
  await client.send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:DL,eventsEnabled:true});
- for(const [id,from] of [[7634,FROM4],[7712,FROM4],[7862,FROM],[6421,null]]){
+ for(const [id,from] of [[7634,FULL?FROM4:FROM],[7712,FULL?FROM4:FROM],[7862,FROM],[6421,null]]){
   console.log('Report',id,from||'(as is)','to',from?TO:'');
-  await page.goto('https://reports.bizom.in/reports/view/'+id,{waitUntil:'domcontentloaded',timeout:180000});
+  await go(page,id);
   if(page.url().includes('/users/login')){
    await page.type('#username',process.env.BIZOM_USERNAME);
    await page.type('#password',process.env.BIZOM_PASSWORD);
    console.log('user len',(process.env.BIZOM_USERNAME||'').length,'pass len',(process.env.BIZOM_PASSWORD||'').length);await page.click('#login');await sleep(8000);console.log('after login',page.url());console.log((await page.evaluate(()=>document.body.innerText)).slice(0,800));
-   await page.goto('https://reports.bizom.in/reports/view/'+id,{waitUntil:'domcontentloaded',timeout:180000});
+   await go(page,id);
    if(page.url().includes('/users/login')){console.log('URL',page.url());console.log((await page.evaluate(()=>document.body.innerText)).slice(0,500));throw new Error('Login failed');}
   }
   await page.waitForSelector('#reportsUpdateButton',{timeout:120000});await sleep(3000);

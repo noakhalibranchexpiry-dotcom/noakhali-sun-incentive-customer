@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '7,22,37,52 2-17 * * *'
   workflow_dispatch:
+    inputs:
+      full:
+        description: 'Full 4 month download'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: bizom-update
@@ -13,6 +18,7 @@ jobs:
     env:
       TZ: Asia/Dhaka
       BIZOM_USERNAME: ${{ secrets.BIZOM_USERNAME }}
+      FULL: ${{ inputs.full && '1' || '' }}
       BIZOM_PASSWORD: ${{ secrets.BIZOM_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +32,6 @@ jobs:
         run: |
           git config user.name "bizom-robot"
           git config user.email "robot@users.noreply.github.com"
-          git add data.json all.json
+          git add data.json all.json prev3.json
           git diff --cached --quiet || git commit -m "Bizom data update $(date '+%d %b %Y %I:%M %p')"
           git push
