@@ -39,6 +39,7 @@ with open(os.path.join(dl,'7634.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
         ym=(r['Invoice_Date'] or '')[:7]
         if ym not in window: continue
+        if not any(str(v or '').strip().lower() in {'mhlnoakhali0'+str(i) for i in range(1,8)} for v in r.values()): continue
         ct=next((str(v).strip() for k,v in r.items() if k and 'reat' in k.lower() and v and ':' in str(v)),'')
         cand=(r['Invoice_Date'] or '')[:10]+(' '+ct if ct else '')
         if cand>lastinv: lastinv=cand
@@ -110,7 +111,7 @@ for c in ref['inc']:
     cust.append({**base,'two':'No','gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid]),'expiry':expiry,'net':gross-round(offer[oid])-expiry-c['lastinc'],'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'exp3':e3,'l3me':l3me,'inc':'Yes'})
 incmap={c['outlet']:c for c in cust}
 allcust=[]
-for oid in sale4|set(incmap)|set(exp3)|set(detail)|{o for o,m in master.items() if m['created'].startswith(YM) and m['csr'].lower() in {'mhlnoakhali0'+str(i) for i in range(1,8)}}:
+for oid in sale4|set(incmap)|{o for o in set(exp3)|set(detail) if master.get(o,{}).get('csr','').lower().split(',')[0] in {'mhlnoakhali0'+str(i) for i in range(1,8)}}|{o for o,m in master.items() if m['created'].startswith(YM) and m['csr'].lower() in {'mhlnoakhali0'+str(i) for i in range(1,8)}}:
     i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret,i3,t3,e3,l3me=figures(oid)
     fallback={k:incmap[oid].get(k,'') for k in ('outlet','name','sun','addr','owner','phone','type','beat','csr')} if oid in incmap else saleinfo.get(oid)
     if oid not in master and not fallback: continue
