@@ -1,10 +1,10 @@
 const puppeteer=require('puppeteer');const fs=require('fs');const path=require('path');const {execSync}=require('child_process');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const BRANCHES=['68','75','76','174','175','392','391','406','411'];
 const DL=path.resolve(__dirname,'..','downloads');
 const now=new Date();const pad=n=>String(n).padStart(2,'0');
 const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const FROM=fmt(new Date(now.getFullYear(),now.getMonth(),1));
+const FROM4=fmt(new Date(now.getFullYear(),now.getMonth()-3,1));
 const TO=fmt(new Date(now.getFullYear(),now.getMonth()+1,0));
 (async()=>{
  fs.mkdirSync(DL,{recursive:true});
@@ -12,8 +12,8 @@ const TO=fmt(new Date(now.getFullYear(),now.getMonth()+1,0));
  const page=await browser.newPage();
  const client=await page.createCDPSession();
  await client.send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:DL,eventsEnabled:true});
- for(const [id,elid] of [[7634,'warehousesunderSubZone'],[7712,'warehousesunderSubZone'],[7862,'distributorunderSubZone']]){
-  console.log('Report',id,FROM,'to',TO);
+ for(const [id,from] of [[7634,FROM4],[7712,FROM4],[7862,FROM],[6421,null]]){
+  console.log('Report',id,from||'(as is)','to',from?TO:'');
   await page.goto('https://reports.bizom.in/reports/view/'+id,{waitUntil:'networkidle2',timeout:60000});
   if(page.url().includes('/users/login')){
    await page.type('#username',process.env.BIZOM_USERNAME);
@@ -22,16 +22,12 @@ const TO=fmt(new Date(now.getFullYear(),now.getMonth()+1,0));
    await page.goto('https://reports.bizom.in/reports/view/'+id,{waitUntil:'networkidle2',timeout:60000});
    if(page.url().includes('/users/login')){console.log('URL',page.url());console.log((await page.evaluate(()=>document.body.innerText)).slice(0,500));throw new Error('Login failed');}
   }
-  await page.waitForSelector('#'+elid,{timeout:30000});await sleep(3000);
-  const sel=await page.evaluate((elid,branches)=>{
-   const el=document.getElementById(elid);
-   [...el.options].forEach(o=>{o.selected=branches.includes(o.value);});
-   el.dispatchEvent(new Event('change',{bubbles:true}));
-   if(window.jQuery)window.jQuery(el).trigger('change');
-   return [...el.selectedOptions].length;
-  },elid,BRANCHES);
-  console.log('Selected branches',sel);
-  await page.evaluate((f,t)=>{document.getElementById('fromdate0').value=f;document.getElementById('todate0').value=t;},FROM,TO);
+  await page.waitForSelector('#reportsUpdateButton',{timeout:30000});await sleep(3000);
+  if(from){
+   const ok=await page.evaluate((f,t)=>{const a=document.getElementById('fromdate0'),b=document.getElementById('todate0');if(!a||!b)return false;a.value=f;b.value=t;return true;},from,TO);
+   console.log('Date set',ok,from,TO);
+   if(!ok)throw new Error('Date box not found for '+id);
+  }
   await sleep(5000);
   let upd=null;
   for(let a=1;a<=10&&!upd;a++){
