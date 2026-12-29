@@ -69,7 +69,7 @@ with open(os.path.join(dl,'6421.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
         oid=(r.get('Outlet_ID') or '').strip()
         if not oid or oid in master: continue
-        master[oid]={'outlet':oid,'name':(r.get('Outlet_Name') or '').strip(),'sun':(r.get('Outlet_Erp_ID') or '').strip(),'addr':(r.get('Address') or '').strip(),'owner':(r.get('Owner_Name') or '').strip(),'phone':(lambda p:'0'+p[-10:] if len(p)>=10 and p[-10]=='1' else p)(''.join(ch for ch in (r.get('Phone_No') or '') if ch.isdigit())),'type':(r.get('Type') or '').strip(),'beat':(r.get('Beat') or '').strip(),'csr':(r.get('Login_ID') or '').strip()}
+        master[oid]={'outlet':oid,'name':(r.get('Outlet_Name') or '').strip(),'sun':(r.get('Outlet_Erp_ID') or '').strip(),'addr':(r.get('Address') or '').strip(),'owner':(r.get('Owner_Name') or '').strip(),'phone':(lambda p:'0'+p[-10:] if len(p)>=10 and p[-10]=='1' else p)(''.join(ch for ch in (r.get('Phone_No') or '') if ch.isdigit())),'type':(r.get('Type') or '').strip(),'beat':(r.get('Beat') or '').strip(),'csr':(r.get('Login_ID') or '').strip(),'created':(r.get('Created_Date') or '').strip()}
 print('master',len(master),'sale4',len(sale4),'in master with sale',len(sale4 & set(master)))
 def lists(oid):
     i=[{'no':k[0],'date':k[1],'amt':round(v)} for k,v in sorted(inv[oid].items(),key=lambda x:x[0][1])]
@@ -98,7 +98,7 @@ for c in ref['inc']:
     cust.append({**base,'two':'No','gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid]),'expiry':expiry,'net':gross-round(offer[oid])-expiry-c['lastinc'],'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'inc':'Yes'})
 incmap={c['outlet']:c for c in cust}
 allcust=[]
-for oid in sale4|set(incmap):
+for oid in sale4|set(incmap)|{o for o,m in master.items() if m['created'].startswith(YM) and m['csr'].lower() in {'mhlnoakhali0'+str(i) for i in range(1,8)}}:
     i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret,i3,t3=figures(oid)
     fallback={k:incmap[oid].get(k,'') for k in ('outlet','name','sun','addr','owner','phone','type','beat','csr')} if oid in incmap else None
     if oid not in master and not fallback: continue
