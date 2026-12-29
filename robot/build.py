@@ -66,25 +66,25 @@ def lists(oid):
     return i,t,e
 def figures(oid):
     i,t,e=lists(oid)
-    gross=round(sum(x['amt'] for x in i)-sum(x['amt'] for x in t))
+    order=round(sum(x['amt'] for x in i)); cmret=round(sum(x['amt'] for x in t)); gross=order-cmret
     expiry=round(sum(x['amt'] for x in e))
-    return i,t,e,gross,expiry,round(prevsale[oid]-prevret[oid]),round(prevsale[oid]),round(prevret[oid])
+    return i,t,e,gross,expiry,round(prevsale[oid]-prevret[oid]),round(prevsale[oid]),round(prevret[oid]),order,cmret
 ref=json.load(open(os.path.join(root,'reference.json'),encoding='utf-8'))
 cust=[]
 for c in ref['inc']:
-    oid=c['outlet']; i,t,e,gross,expiry,prev,l3mo,l3mr=figures(oid)
+    oid=c['outlet']; i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret=figures(oid)
     base=dict(c); base.update(master.get(oid,{}))
-    cust.append({**base,'two':'No','gross':gross,'offer':round(offer[oid]),'expiry':expiry,'net':gross-expiry-c['lastinc'],'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'exp':e,'inc':'Yes'})
+    cust.append({**base,'two':'No','gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid]),'expiry':expiry,'net':gross-round(offer[oid])-expiry-c['lastinc'],'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'exp':e,'inc':'Yes'})
 incmap={c['outlet']:c for c in cust}
 allcust=[]
 for oid in sale4|set(incmap):
-    i,t,e,gross,expiry,prev,l3mo,l3mr=figures(oid)
+    i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret=figures(oid)
     fallback={k:incmap[oid].get(k,'') for k in ('outlet','name','sun','addr','owner','phone','type','beat','csr')} if oid in incmap else None
     if oid not in master and not fallback: continue
-    base={**master.get(oid,fallback),'gross':gross,'offer':round(offer[oid]),'expiry':expiry,'lastinc':0,'net':gross-expiry,'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'exp':e,'inc':'No'}
+    base={**master.get(oid,fallback),'gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid]),'expiry':expiry,'lastinc':0,'net':gross-round(offer[oid])-expiry,'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'exp':e,'inc':'No'}
     if oid in incmap:
         ic=incmap[oid]
-        base.update({'sun':ic['sun'],'addr':ic['addr'],'gross':ic['gross'],'offer':ic['offer'],'expiry':ic['expiry'],'lastinc':ic['lastinc'],'net':ic['net'],'prev3':ic['prev3'],'l3mo':ic['l3mo'],'l3mr':ic['l3mr'],'inc':'Yes'})
+        base.update({'sun':ic['sun'],'addr':ic['addr'],'gross':ic['gross'],'order':ic['order'],'cmret':ic['cmret'],'offer':ic['offer'],'expiry':ic['expiry'],'lastinc':ic['lastinc'],'net':ic['net'],'prev3':ic['prev3'],'l3mo':ic['l3mo'],'l3mr':ic['l3mr'],'inc':'Yes'})
     allcust.append(base)
 allcust.sort(key=lambda x:x['name'])
 if mode=='full':
