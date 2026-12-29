@@ -38,7 +38,7 @@ with open(os.path.join(dl,'7634.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
         ym=(r['Invoice_Date'] or '')[:7]
         if ym not in window: continue
-        ct=next((str(v).strip() for k,v in r.items() if k and 'reat' in k.lower() and v),'')
+        ct=next((str(v).strip() for k,v in r.items() if k and 'reat' in k.lower() and v and ':' in str(v)),'')
         cand=(r['Invoice_Date'] or '')[:10]+(' '+ct if ct else '')
         if cand>lastinv: lastinv=cand
         oid=r['Outlet_ID'].strip(); sale4.add(oid)
@@ -114,6 +114,7 @@ allcust.sort(key=lambda x:x['name'])
 if mode=='full':
     json.dump({'date':now.strftime('%Y-%m-%d'),'months':months[:3],'sale':dict(prevsale),'ret':dict(prevret),'active':sorted(activeprev),'detail':{o:lists3(o) for o in set(inv3)|set(ret3)}},open(os.path.join(outdir,'prev3.json'),'w',encoding='utf-8'),separators=(',',':'))
     print('prev3 cache saved',len(activeprev))
-json.dump({'updated':now.strftime('%d %b %Y, %I:%M %p'),'lastinv':lastinv,'cust':allcust},open(os.path.join(outdir,'all.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
+lastinv=datetime.datetime.strptime(lastinv[:10],'%Y-%m-%d').strftime('%d %b %Y')+(lastinv[10:] if len(lastinv)>10 else '') if lastinv else ''
+    json.dump({'updated':now.strftime('%d %b %Y, %I:%M %p'),'lastinv':lastinv,'cust':allcust},open(os.path.join(outdir,'all.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 json.dump({'updated':now.strftime('%d %b %Y, %I:%M %p'),'cust':cust},open(os.path.join(outdir,'data.json'),'w',encoding='utf-8'),ensure_ascii=False)
 print('built',len(cust),'inc,',len(allcust),'all, gross total',sum(c['gross'] for c in cust))
