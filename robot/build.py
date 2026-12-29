@@ -64,15 +64,16 @@ with open(os.path.join(dl,'7712.csv'),encoding='utf-8-sig') as fh:
         if ym in prev3: prevret[oid]+=num(r.get('TP_Value')); ret3[oid][(r['Invoice_No'].strip(),dstr(cd),(r['Reason'] or '-').replace('Saleable - ',''))]+=num(r.get('TP_Value'))
         if ym!=YM: continue
         ret[oid][(r['Invoice_No'].strip(),dstr(cd),(r['Reason'] or '-').replace('Saleable - ',''))]+=num(r.get('TP_Value'))
-exp=collections.defaultdict(lambda:collections.defaultdict(float)); explines={}
+exp=collections.defaultdict(lambda:collections.defaultdict(float)); exp3=collections.defaultdict(lambda:collections.defaultdict(float)); explines=collections.defaultdict(dict)
 with open(os.path.join(dl,'7862.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
-        if not (r['Return_Date'] or '').startswith(YM): continue
-        exp[r['Outlet_ID'].strip()][(r['Document_ID'].strip(),dstr(r['Return_Date']))]+=num(r['Return_Value'])
+        ym=(r['Return_Date'] or '')[:7]
+        if ym not in window: continue
+        (exp if ym==YM else exp3)[r['Outlet_ID'].strip()][(r['Document_ID'].strip(),dstr(r['Return_Date']))]+=num(r['Return_Value'])
         keep=[(k,str(v).strip()) for k,v in r.items() if k and v and str(v).strip() and any(t in k.lower() for t in ('material','product','sku','item','batch','expiry','size','qty','quantity','box','tp','price','rate','value','amount','free','discount','vat','net','reason')) and not any(t in k.lower() for t in ('outlet','document','distributor','route','dse','login','phone','return_date'))]
-        if keep: explines.setdefault(r['Document_ID'].strip(),[]).append(keep)
-json.dump(explines,open(os.path.join(outdir,'explines-'+YM+'.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
-print('explines',len(explines))
+        if keep: explines[ym].setdefault(r['Document_ID'].strip(),[]).append(keep)
+[json.dump(v,open(os.path.join(outdir,'explines-'+k+'.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':')) for k,v in explines.items()]
+print('explines',{k:len(v) for k,v in explines.items()})
 master={}
 with open(os.path.join(dl,'6421.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
@@ -87,39 +88,40 @@ def lists(oid):
     e=[{'no':k[0],'date':k[1],'amt':round(v)} for k,v in sorted(exp[oid].items(),key=lambda x:x[0][1])]
     return i,t,e
 def lists3(oid):
-    if oid in detail: return detail[oid][0],detail[oid][1]
+    if oid in detail: return detail[oid][0],detail[oid][1],(detail[oid][2] if len(detail[oid])>2 else [])
     i=[{'no':k[0],'date':k[1],'amt':round(v)} for k,v in sorted(inv3[oid].items(),key=lambda x:x[0][1])]
     t=[{'no':k[0],'date':k[1],'reason':k[2],'amt':round(v)} for k,v in sorted(ret3[oid].items(),key=lambda x:x[0][1])]
-    return i,t
+    e3=[{'no':k[0],'date':k[1],'amt':round(v)} for k,v in sorted(exp3[oid].items(),key=lambda x:x[0][1])]
+    return i,t,e3
 def figures(oid):
     i,t,e=lists(oid)
     order=round(sum(x['amt'] for x in i)); cmret=round(sum(x['amt'] for x in t)); gross=order-cmret
     expiry=round(sum(x['amt'] for x in e))
-    i3,t3=lists3(oid)
-    return i,t,e,gross,expiry,round(prevsale[oid]-prevret[oid]),round(prevsale[oid]),round(prevret[oid]),order,cmret,i3,t3
+    i3,t3,e3=lists3(oid)
+    return i,t,e,gross,expiry,round(prevsale[oid]-prevret[oid]),round(prevsale[oid]),round(prevret[oid]),order,cmret,i3,t3,e3,round(sum(x['amt'] for x in e3))
 ref=json.load(open(os.path.join(root,'reference.json'),encoding='utf-8'))
 _y,_m=int(YM[:4]),int(YM[5:7]); _pm=f'{_y-1}-12' if _m==1 else f'{_y}-{_m-1:02d}'
 if ref.get('inc_month')!=_pm:
     for _c in ref['inc']: _c['lastinc']=0
 cust=[]
 for c in ref['inc']:
-    oid=c['outlet']; i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret,i3,t3=figures(oid)
+    oid=c['outlet']; i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret,i3,t3,e3,l3me=figures(oid)
     base=dict(c); base.update(master.get(oid,{}))
-    cust.append({**base,'two':'No','gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid]),'expiry':expiry,'net':gross-round(offer[oid])-expiry-c['lastinc'],'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'inc':'Yes'})
+    cust.append({**base,'two':'No','gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid]),'expiry':expiry,'net':gross-round(offer[oid])-expiry-c['lastinc'],'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'exp3':e3,'l3me':l3me,'inc':'Yes'})
 incmap={c['outlet']:c for c in cust}
 allcust=[]
-for oid in sale4|set(incmap)|{o for o,m in master.items() if m['created'].startswith(YM) and m['csr'].lower() in {'mhlnoakhali0'+str(i) for i in range(1,8)}}:
-    i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret,i3,t3=figures(oid)
+for oid in sale4|set(incmap)|set(exp3)|set(detail)|{o for o,m in master.items() if m['created'].startswith(YM) and m['csr'].lower() in {'mhlnoakhali0'+str(i) for i in range(1,8)}}:
+    i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret,i3,t3,e3,l3me=figures(oid)
     fallback={k:incmap[oid].get(k,'') for k in ('outlet','name','sun','addr','owner','phone','type','beat','csr')} if oid in incmap else saleinfo.get(oid)
     if oid not in master and not fallback: continue
-    base={**master.get(oid,fallback),'gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid]),'expiry':expiry,'lastinc':0,'net':gross-round(offer[oid])-expiry,'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'inc':'No'}
+    base={**master.get(oid,fallback),'gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid]),'expiry':expiry,'lastinc':0,'net':gross-round(offer[oid])-expiry,'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'exp3':e3,'l3me':l3me,'inc':'No'}
     if oid in incmap:
         ic=incmap[oid]
-        base.update({'sun':ic['sun'],'addr':ic['addr'],'gross':ic['gross'],'order':ic['order'],'cmret':ic['cmret'],'offer':ic['offer'],'expiry':ic['expiry'],'lastinc':ic['lastinc'],'net':ic['net'],'prev3':ic['prev3'],'l3mo':ic['l3mo'],'l3mr':ic['l3mr'],'inv3':ic.get('inv3',[]),'ret3':ic.get('ret3',[]),'inc':'Yes'})
+        base.update({'sun':ic['sun'],'addr':ic['addr'],'gross':ic['gross'],'order':ic['order'],'cmret':ic['cmret'],'offer':ic['offer'],'expiry':ic['expiry'],'lastinc':ic['lastinc'],'net':ic['net'],'prev3':ic['prev3'],'l3mo':ic['l3mo'],'l3mr':ic['l3mr'],'inv3':ic.get('inv3',[]),'ret3':ic.get('ret3',[]),'exp3':ic.get('exp3',[]),'l3me':ic.get('l3me',0),'inc':'Yes'})
     allcust.append(base)
 allcust.sort(key=lambda x:x['name'])
 if mode=='full':
-    json.dump({'date':now.strftime('%Y-%m-%d'),'months':months[:3],'sale':dict(prevsale),'ret':dict(prevret),'active':sorted(activeprev),'detail':{o:lists3(o) for o in set(inv3)|set(ret3)}},open(os.path.join(outdir,'prev3.json'),'w',encoding='utf-8'),separators=(',',':'))
+    json.dump({'date':now.strftime('%Y-%m-%d'),'months':months[:3],'sale':dict(prevsale),'ret':dict(prevret),'active':sorted(activeprev),'detail':{o:lists3(o) for o in set(inv3)|set(ret3)|set(exp3)}},open(os.path.join(outdir,'prev3.json'),'w',encoding='utf-8'),separators=(',',':'))
     print('prev3 cache saved',len(activeprev))
 lastinv=datetime.datetime.strptime(lastinv[:10],'%Y-%m-%d').strftime('%d %b %Y')+(datetime.datetime.strptime(lastinv[11:16],'%H:%M').strftime(', %I:%M %p') if len(lastinv)>15 else '') if lastinv else ''
 json.dump({'updated':now.strftime('%d %b %Y, %I:%M %p'),'lastinv':lastinv,'cust':allcust},open(os.path.join(outdir,'all.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
