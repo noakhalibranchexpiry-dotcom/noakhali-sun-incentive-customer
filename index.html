@@ -7,7 +7,7 @@
 <div id="out"></div>
 <script>
 let D=null,ALL=null,MODE="all",VIEW="all",NEAR=false,INC=false,CSR="",BEAT="",ZERO=false;const fmt=n=>(n||0).toLocaleString('en-IN');
-fetch('all.json?t='+Date.now()).then(r=>r.json()).then(d=>{ALL=d;D=d;document.getElementById('upd').textContent='Report Date: '+d.updated+' | '+d.cust.length+' customers';go();});
+fetch('all.json?t='+Date.now()).then(r=>r.json()).then(d=>{ALL=d;D=d;document.getElementById('upd').textContent='Last Invoice: '+(d.lastinv||'-')+' | Robot Sync: '+(d.updated||'-')+' | '+d.cust.length+' customers';go();});
 
 let BEATWISE=false;const TGT={'MHL_BAROYERHAT':[317914,68],'MHL_FENI METRO':[117349,62],'MHL_FULGAZI':[2341701,81],'MHL_PORSHURAM':[850095,70],'MHL_CHANDRAGONJ':[1239818,72],'MHL_CHATKHIL':[1258893,75],'MHL_SONAPUR':[1438679,71],'MHL_FENI':[1770780,82],'MHL_GUNOBOTI':[1300000,60],'MHL_SONAGAZI':[1140000,58],'MHL_CHOWMUHANI':[2400000,78],'MHL_SONAIMURI':[2000000,72],'MHL_HATIYA':[600000,45],'MHL_MAIZDEE':[2000000,65],'MHL_RAJGONJ':[900000,50],'MHL_BASHURHAT':[300000,60],'MHL_CHAGOLNAIYA':[1300000,65],'MHL_DAGANBHUIYAN':[1000000,60],'MHL_KABIRHAT':[1000000,55],'MHL_RAJAPUR_FENI':[600000,40],'MHL_CHANDRAGONJ-1':[500000,55],'MHL_LAXMIPUR_NOAKHALI':[600000,50],'MHL_RAIPUR':[800000,55],'MHL_RAMGONJ':[1100000,60],'MHL_SA ALAXZNDAR':[800000,55],'MHL_SA JAMIDERHAT-1':[500000,45],'MHL_SHEBARHAT':[500000,40]};
 function wdInfo(day){const now=new Date(),y=now.getFullYear(),m=now.getMonth(),dim=new Date(y,m+1,0).getDate();let fr=[];for(let d=1;d<=dim;d++)if(new Date(y,m,d).getDay()==5)fr.push(d);const last=fr[fr.length-1];const total=dim-(fr.length-1);const passed=day-fr.filter(f=>f<=day&&f!=last).length;return{total:total,passed:passed,left:total-passed};}
