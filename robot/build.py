@@ -48,7 +48,7 @@ with open(os.path.join(dl,'6421.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
         oid=(r.get('Outlet_ID') or '').strip()
         if not oid or oid in master: continue
-        master[oid]={'outlet':oid,'name':(r.get('Outlet_Name') or '').strip(),'sun':(r.get('Outlet_Erp_ID') or '').strip(),'addr':(r.get('Address') or '').strip(),'owner':(r.get('Owner_Name') or '').strip(),'phone':(r.get('Phone_No') or '').strip(),'type':(r.get('Type') or '').strip(),'beat':(r.get('Beat') or '').strip(),'csr':(r.get('Login_ID') or '').strip()}
+        master[oid]={'outlet':oid,'name':(r.get('Outlet_Name') or '').strip(),'sun':(r.get('Outlet_Erp_ID') or '').strip(),'addr':(r.get('Address') or '').strip(),'owner':(r.get('Owner_Name') or '').strip(),'phone':(lambda p:'0'+p[-10:] if len(p)>=10 and p[-10]=='1' else p)(''.join(ch for ch in (r.get('Phone_No') or '') if ch.isdigit())),'type':(r.get('Type') or '').strip(),'beat':(r.get('Beat') or '').strip(),'csr':(r.get('Login_ID') or '').strip()}
 print('master',len(master),'sale4',len(sale4),'in master with sale',len(sale4 & set(master)))
 def lists(oid):
     i=[{'no':k[0],'date':k[1],'amt':round(v)} for k,v in sorted(inv[oid].items(),key=lambda x:x[0][1])]
