@@ -1,6 +1,6 @@
 const puppeteer=require('puppeteer');const fs=require('fs');const path=require('path');const {execSync}=require('child_process');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const go=async(page,id)=>{for(let a=1;a<=3;a++){try{await page.goto('https://reports.bizom.in/reports/view/'+id,{waitUntil:'commit',timeout:60000});return;}catch(e){console.log('Page ashe nai',id,'chesta',a);await sleep(5000);}}throw new Error('Page load holo na '+id);};
+const go=async(page,id)=>{for(let a=1;a<=5;a++){try{await page.goto('https://reports.bizom.in/reports/view/'+id,{waitUntil:a<3?'commit':'domcontentloaded',timeout:90000});return;}catch(e){console.log('Page ashe nai',id,'chesta',a,e.message);try{await page.goto('about:blank',{timeout:10000});}catch(x){}await sleep(10000*a);}}throw new Error('Page load holo na '+id);};
 const DL=path.resolve(__dirname,'..','downloads');
 const now=new Date();const pad=n=>String(n).padStart(2,'0');
 const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
