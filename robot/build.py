@@ -69,7 +69,7 @@ with open(os.path.join(dl,'7862.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
         if not (r['Return_Date'] or '').startswith(YM): continue
         exp[r['Outlet_ID'].strip()][(r['Document_ID'].strip(),dstr(r['Return_Date']))]+=num(r['Return_Value'])
-        keep=[(k,str(v).strip()) for k,v in r.items() if k and v and str(v).strip() and any(t in k.lower() for t in ('material','product','sku','item','batch','expiry','size','qty','quantity','box','tp','price','rate','value','amount','free','discount','vat','net')) and not any(t in k.lower() for t in ('outlet','document','distributor','route','dse','login','phone','return_date'))]
+        keep=[(k,str(v).strip()) for k,v in r.items() if k and v and str(v).strip() and any(t in k.lower() for t in ('material','product','sku','item','batch','expiry','size','qty','quantity','box','tp','price','rate','value','amount','free','discount','vat','net','reason')) and not any(t in k.lower() for t in ('outlet','document','distributor','route','dse','login','phone','return_date'))]
         if keep: explines.setdefault(r['Document_ID'].strip(),[]).append(keep)
 json.dump(explines,open(os.path.join(outdir,'explines-'+YM+'.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print('explines',len(explines))
