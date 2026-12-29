@@ -130,8 +130,8 @@ sr,si,sa=recount('7634.csv'); rr,ri,ra=recount('7712.csv')
 outs={c['outlet'] for c in allcust}
 bi=sum(len(c['inv']) for c in allcust); ba=sum(x['amt'] for c in allcust for x in c['inv'])
 br=sum(x['amt'] for c in allcust for x in c['ret'])
-di=sum(len(inv[o]) for o in inv if o not in outs); da=round(sum(inv[o].values() for o in inv if o not in outs))
-dr=round(sum(ret[o].values() for o in ret if o not in outs))
+di=sum(len(inv[o]) for o in inv if o not in outs); da=round(sum(sum(inv[o].values()) for o in inv if o not in outs))
+dr=round(sum(sum(ret[o].values()) for o in ret if o not in outs))
 ok=(si==bi+di and abs(sa-ba-da)<=max(bi,1) and abs(ra-br-dr)<=max(ri,1))
 chk={'ok':ok,'updated':now.strftime('%d %b %Y, %I:%M %p'),'sale_rows':sr,'sale_inv':si,'sale_amt':sa,'built_inv':bi,'built_amt':ba,'drop_inv':di,'drop_amt':da,'ret_rows':rr,'ret_amt':ra,'built_ret':br,'drop_ret':dr}
 json.dump(chk,open(os.path.join(outdir,'check.json'),'w',encoding='utf-8'))
