@@ -28,7 +28,7 @@ mode=open(os.path.join(dl,'mode.txt')).read().strip() if os.path.exists(os.path.
 print('mode',mode)
 for fn in ('7634.csv','7712.csv'):
     hdr=next(csv.reader(open(os.path.join(dl,fn),encoding='utf-8-sig')))
-    print(fn,[c for c in hdr if 'TP' in c or 'Gross' in c or 'reat' in c.lower()])
+    print(fn,hdr)
 if mode!='full':
     c=json.load(open(os.path.join(root,'prev3.json'),encoding='utf-8'))
     prevsale.update(c['sale']); prevret.update(c['ret']); sale4.update(c['active']); detail.update(c.get('detail',{}))
