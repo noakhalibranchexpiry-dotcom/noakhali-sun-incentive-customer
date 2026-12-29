@@ -64,11 +64,15 @@ with open(os.path.join(dl,'7712.csv'),encoding='utf-8-sig') as fh:
         if ym in prev3: prevret[oid]+=num(r.get('TP_Value')); ret3[oid][(r['Invoice_No'].strip(),dstr(cd),(r['Reason'] or '-').replace('Saleable - ',''))]+=num(r.get('TP_Value'))
         if ym!=YM: continue
         ret[oid][(r['Invoice_No'].strip(),dstr(cd),(r['Reason'] or '-').replace('Saleable - ',''))]+=num(r.get('TP_Value'))
-exp=collections.defaultdict(lambda:collections.defaultdict(float))
+exp=collections.defaultdict(lambda:collections.defaultdict(float)); explines={}
 with open(os.path.join(dl,'7862.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
         if not (r['Return_Date'] or '').startswith(YM): continue
         exp[r['Outlet_ID'].strip()][(r['Document_ID'].strip(),dstr(r['Return_Date']))]+=num(r['Return_Value'])
+        keep=[(k,str(v).strip()) for k,v in r.items() if k and v and str(v).strip() and any(t in k.lower() for t in ('material','product','sku','item','batch','expiry','size','qty','quantity','box','tp','price','rate','value','amount','free','discount','vat','net')) and not any(t in k.lower() for t in ('outlet','document','distributor','route','dse','login','phone','return_date'))]
+        if keep: explines.setdefault(r['Document_ID'].strip(),[]).append(keep)
+json.dump(explines,open(os.path.join(outdir,'explines-'+YM+'.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
+print('explines',len(explines))
 master={}
 with open(os.path.join(dl,'6421.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
