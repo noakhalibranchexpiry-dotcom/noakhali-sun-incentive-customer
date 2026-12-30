@@ -49,7 +49,7 @@ async function dvDrill(el,kind,key){const tr=el.closest('tr');if(tr.nextSibling&
 document.querySelectorAll('tr.invd').forEach(x=>x.remove());
 const d=document.createElement('tr');d.className='invd';d.innerHTML='<td colspan="'+tr.children.length+'">Loading breakdown...</td>';tr.after(d);
 DR={kind,key,shops:{}};await dvLoadLines();
-(DV.inv||[]).forEach(v=>{const[dt,ri,ci,nm,no,tp]=v;if(dt<DF||dt>DT)return;if(DCSR&&DV.csrs[ci]!=DCSR)return;if(DBEAT&&DV.routes[ri]!=DBEAT)return;
+(DV.inv||[]).forEach(v=>{const[dt,ri,ci,nm,no,tp]=v;if(dt<DF||dt>DT)return;if(DCSR.length&&!DCSR.includes(DV.csrs[ci]))return;if(DBEAT.length&&!DBEAT.includes(DV.routes[ri]))return;
 const src=(DLC[dt.slice(0,7)]||{o:{},r:{}})[tp?'r':'o'];const ls=(src[no]||[]).filter(l=>dvMatch(l[0]));if(!ls.length)return;
 const inv={no,dt,tp,ls,o:0,r:0,ob:0,rb:0};ls.forEach(l=>{if(tp){inv.r+=l[8];inv.rb+=l[6];}else{inv.o+=l[8];inv.ob+=l[6];}});
 const sh=DR.shops[nm]=DR.shops[nm]||{invs:[],o:0,r:0,ob:0,rb:0};sh.invs.push(inv);sh.o+=inv.o;sh.r+=inv.r;sh.ob+=inv.ob;sh.rb+=inv.rb;});
