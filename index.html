@@ -43,23 +43,23 @@ const escCR=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'
 
 let DV=null,DF='',DT='',DCSR='',DBEAT='';
 async function divView(){if(!DV){document.getElementById('out').innerHTML='<div class="card">Loading division...</div>';try{DV=await (await fetch('div.json?t='+Date.now())).json();}catch(e){document.getElementById('out').innerHTML='<div class="card">Division data ekhono ashe nai, workflow run hoile ashbe.</div>';return;}}dvRender();}
-function dvCSR(v){DCSR=v;DBEAT='';dvRender()}function dvBeat(v){DBEAT=v;dvRender()}function dvRender(){const rows=DV.rows;if(!rows.length){document.getElementById('out').innerHTML='<div class="card">Division data khali.</div>';return;}
+let DDIV='';function dvDiv(v){DDIV=v;dvRender()}function dvCSR(v){DCSR=v;DBEAT='';dvRender()}function dvBeat(v){DBEAT=v;dvRender()}function dvRender(){const rows=DV.rows;if(!rows.length){document.getElementById('out').innerHTML='<div class="card">Division data khali.</div>';return;}
 const mx=rows.reduce((a,r)=>r[0]>a?r[0]:a,'');if(!DT){DT=mx;DF=mx.slice(0,8)+'01';}
-const csrs=DV.csrs.slice().sort(),beats=[...new Set(rows.filter(r=>!DCSR||DV.csrs[r[2]]==DCSR).map(r=>DV.routes[r[1]]))].sort();
+const divopts=[...new Set(Object.values(DV.prods).map(p=>p[1]).filter(Boolean))].sort();const csrs=DV.csrs.slice().sort(),beats=[...new Set(rows.filter(r=>!DCSR||DV.csrs[r[2]]==DCSR).map(r=>DV.routes[r[1]]))].sort();
 const sel=(id,val,opts,fn)=>'<select onchange="'+fn+'(this.value)" style="padding:8px;border:1px solid #ccc;border-radius:8px;max-width:100%"><option value="">'+id+'</option>'+opts.map(o=>'<option '+(o==val?'selected ':'')+'value="'+escCR(o)+'">'+escCR(o)+'</option>').join('')+'</select>';
-let h='<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+let h='<style>.dvtab{border-collapse:collapse;width:100%;font-size:14px}.dvtab th{background:linear-gradient(135deg,#0f766e,#134e4a);color:#fff;padding:9px 8px;text-align:right;white-space:nowrap}.dvtab th:first-child{text-align:left}.dvtab td{padding:8px;text-align:right;border-bottom:1px solid #e5e7eb;white-space:nowrap}.dvtab td:first-child{text-align:left}.dvtab tr:nth-child(even) td{background:#f0fdfa}</style><div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
 +'<input type="date" value="'+DF+'" onchange="DF=this.value;dvRender()" style="padding:7px;border:1px solid #ccc;border-radius:8px">'
 +'<input type="date" value="'+DT+'" onchange="DT=this.value;dvRender()" style="padding:7px;border:1px solid #ccc;border-radius:8px">'
-+sel('All CSR',DCSR,csrs,'dvCSR')+sel('All Route',DBEAT,beats,'dvBeat')+'</div></div>';
-const F=rows.filter(r=>r[0]>=DF&&r[0]<=DT&&(!DCSR||DV.csrs[r[2]]==DCSR)&&(!DBEAT||DV.routes[r[1]]==DBEAT));
++sel('All CSR',DCSR,csrs,'dvCSR')+sel('All Route',DBEAT,beats,'dvBeat')+sel('All Division',DDIV,divopts,'dvDiv')+'</div></div>';
+const F=rows.filter(r=>r[0]>=DF&&r[0]<=DT&&(!DCSR||DV.csrs[r[2]]==DCSR)&&(!DBEAT||DV.routes[r[1]]==DBEAT)&&(!DDIV||(DV.prods[r[3]]||[])[1]==DDIV));
 const divs={},prods={};let to=0,tr=0,tob=0,trb=0;
 F.forEach(r=>{const pr=DV.prods[r[3]]||['',''];const d=pr[1]||'Unmapped';const a=divs[d]=divs[d]||[0,0,0,0];a[0]+=r[4];a[1]+=r[5];a[2]+=r[6]||0;a[3]+=r[7]||0;to+=r[4];tr+=r[5];tob+=r[6]||0;trb+=r[7]||0;
 const p=prods[r[3]]=prods[r[3]]||[pr[0],d,0,0,0,0];p[2]+=r[4];p[3]+=r[5];p[4]+=r[6]||0;p[5]+=r[7]||0;});
-h+='<div class="card"><div class="name">Division Summary</div><div style="overflow-x:auto"><table><tr><th>Division</th><th>Order (TP)</th><th>Return (TP)</th><th>Net (TP)</th><th>Share</th><th>Order Box</th><th>Return Box</th><th>Net Box</th></tr>';
+h+='<div class="card"><div class="name">Division Summary</div><div style="overflow-x:auto"><table class="dvtab"><tr><th>Division</th><th>Order (TP)</th><th>Return (TP)</th><th>Net (TP)</th><th>Share</th><th>Order Box</th><th>Return Box</th><th>Net Box</th></tr>';
 Object.entries(divs).sort((a,b)=>(b[1][0]-b[1][1])-(a[1][0]-a[1][1])).forEach(([d,a])=>{const net=a[0]-a[1];
 h+='<tr><td><b>'+escCR(d)+'</b></td><td>'+fmt(a[0])+'</td><td>'+fmt(a[1])+'</td><td><b>'+fmt(net)+'</b></td><td>'+(to-tr?Math.round(net*100/(to-tr)):0)+'%</td><td>'+(+a[2].toFixed(2))+'</td><td>'+(+a[3].toFixed(2))+'</td><td><b>'+(+(a[2]-a[3]).toFixed(2))+'</b></td></tr>';});
 h+='<tr><td><b>Total</b></td><td><b>'+fmt(to)+'</b></td><td><b>'+fmt(tr)+'</b></td><td><b>'+fmt(to-tr)+'</b></td><td></td><td><b>'+(+tob.toFixed(2))+'</b></td><td><b>'+(+trb.toFixed(2))+'</b></td><td><b>'+(+(tob-trb).toFixed(2))+'</b></td></tr></table></div></div>';
-h+='<div class="card"><div class="name">Product Wise</div><div style="overflow-x:auto"><table><tr><th>Product</th><th>Division</th><th>Order (TP)</th><th>Return (TP)</th><th>Net (TP)</th><th>Order Box</th><th>Return Box</th><th>Net Box</th></tr>';
+h+='<div class="card"><div class="name">Product Wise</div><div style="overflow-x:auto"><table class="dvtab"><tr><th>Product</th><th>Division</th><th>Order (TP)</th><th>Return (TP)</th><th>Net (TP)</th><th>Order Box</th><th>Return Box</th><th>Net Box</th></tr>';
 Object.entries(prods).sort((a,b)=>(b[1][2]-b[1][3])-(a[1][2]-a[1][3])).forEach(([c,p])=>{
 h+='<tr><td>'+escCR(p[0])+'<br><small>'+escCR(c)+'</small></td><td>'+escCR(p[1])+'</td><td>'+fmt(p[2])+'</td><td>'+fmt(p[3])+'</td><td><b>'+fmt(p[2]-p[3])+'</b></td><td>'+(+p[4].toFixed(2))+'</td><td>'+(+p[5].toFixed(2))+'</td><td><b>'+(+(p[4]-p[5]).toFixed(2))+'</b></td></tr>';});
 h+='</table></div></div>';
