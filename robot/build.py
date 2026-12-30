@@ -194,8 +194,11 @@ br=sum(x['amt'] for c in allcust for x in c['ret'])
 di=sum(len(inv[o]) for o in inv if o not in outs); da=round(sum(sum(inv[o].values()) for o in inv if o not in outs),2)
 dr=round(sum(sum(ret[o].values()) for o in ret if o not in outs),2)
 dvs=sum(a[4] for a in divagg.values() if a[0][:7]==YM);dvr=sum(a[5] for a in divagg.values() if a[0][:7]==YM)
-ok=(si==bi+di and abs(sa-ba-da)<=1 and abs(ra-br-dr)<=1 and abs(sa-dvs)<=1 and abs(ra-dvr)<=1 and not unmap)
-chk={'ok':ok,'updated':now.strftime('%d %b %Y, %I:%M %p'),'sale_rows':sr,'sale_inv':si,'sale_amt':sa,'built_inv':bi,'built_amt':round(ba,2),'drop_inv':di,'drop_amt':da,'ret_rows':rr,'ret_amt':ra,'built_ret':round(br,2),'drop_ret':dr,'div_sale':round(dvs,2),'div_ret':round(dvr,2),'unmapped':len(unmap)}
+co=round(sum(c['order'] for c in allcust),2);cr=round(sum(c['cmret'] for c in allcust),2)
+cso=round(sum(c['order'] for c in allcust if c.get('beat')),2);csrr=round(sum(c['cmret'] for c in allcust if c.get('beat')),2)
+nbn=sum(1 for c in allcust if not c.get('beat') and (c['order'] or c['cmret']))
+ok=(abs(co-ba)<=1 and abs(cr-br)<=1 and abs(dvs-co-da)<=1 and abs(dvr-cr-dr)<=1 and si==bi+di and abs(sa-ba-da)<=1 and abs(ra-br-dr)<=1 and abs(sa-dvs)<=1 and abs(ra-dvr)<=1 and not unmap)
+chk={'ok':ok,'updated':now.strftime('%d %b %Y, %I:%M %p'),'sale_rows':sr,'sale_inv':si,'sale_amt':sa,'built_inv':bi,'built_amt':round(ba,2),'drop_inv':di,'drop_amt':da,'ret_rows':rr,'ret_amt':ra,'built_ret':round(br,2),'drop_ret':dr,'div_sale':round(dvs,2),'div_ret':round(dvr,2),'unmapped':len(unmap),'cust_order':co,'cust_ret':cr,'csr_order':cso,'csr_ret':csrr,'nobeat_amt':round(co-cso,2),'nobeat_ret':round(cr-csrr,2),'nobeat_n':nbn}
 json.dump(chk,open(os.path.join(outdir,'check.json'),'w',encoding='utf-8'))
 print('CHECK',chk)
 # --- credit report 7719 ---
