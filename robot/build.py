@@ -109,7 +109,7 @@ for (dt,oid,code),(nm,ov,rv,rt,cs,ob,rb) in divraw.items():
     if cs not in {'mhlnoakhali0'+str(i) for i in range(1,8)}:continue
     dv=divmap.get(code,'')
     if not dv:unmap[code]=[nm,round(unmap.get(code,[nm,0])[1]+ov-rv)]
-    divprods[code]=[nm,dv];a=divagg.setdefault((dt,rt,cs,code),[dt,rt,cs,code,0,0,0,0]);a[4]+=round(ov);a[5]+=round(rv);a[6]+=round(ob,2);a[7]+=round(rb,2)
+    divprods[code]=[nm,dv];a=divagg.setdefault((dt,rt,cs,code),[dt,rt,cs,code,0,0,0,0]);a[4]+=round(ov,2);a[5]+=round(rv,2);a[6]+=round(ob,2);a[7]+=round(rb,2)
 if mode!='full':
     try:
         _old=json.load(open(os.path.join(root,'div.json'),encoding='utf-8'))
@@ -131,7 +131,7 @@ if mode!='full':
         for _x in _old.get('inv',[]):
             if _x[0][:7]!=YM and _x[4] not in _seen:_inv.append([_x[0],_old['routes'][_x[1]],_old['csrs'][_x[2]],_x[3],_x[4],_x[5]])
     except Exception as e:print('inv cache skip',e)
-_rts=sorted({a[1] for a in divagg.values()}|{x[1] for x in _inv});_css=sorted({a[2] for a in divagg.values()}|{x[2] for x in _inv});_ri={x:i for i,x in enumerate(_rts)};_ci={x:i for i,x in enumerate(_css)};_rows=[[a[0],_ri[a[1]],_ci[a[2]],a[3],a[4],a[5],round(a[6],2),round(a[7],2)] for a in divagg.values()]
+_rts=sorted({a[1] for a in divagg.values()}|{x[1] for x in _inv});_css=sorted({a[2] for a in divagg.values()}|{x[2] for x in _inv});_ri={x:i for i,x in enumerate(_rts)};_ci={x:i for i,x in enumerate(_css)};_rows=[[a[0],_ri[a[1]],_ci[a[2]],a[3],round(a[4],2),round(a[5],2),round(a[6],2),round(a[7],2)] for a in divagg.values()]
 json.dump({'rows':_rows,'routes':_rts,'csrs':_css,'prods':divprods,'unmapped':[[k]+v for k,v in sorted(unmap.items())],'inv':[[x[0],_ri[x[1]],_ci[x[2]],x[3],x[4],x[5]] for x in _inv]},open(os.path.join(outdir,'div.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print('div rows',len(divagg),'UNMAPPED',sorted(unmap.items()))
 def lists(oid):
@@ -193,8 +193,9 @@ bi=sum(len(c['inv']) for c in allcust); ba=sum(x['amt'] for c in allcust for x i
 br=sum(x['amt'] for c in allcust for x in c['ret'])
 di=sum(len(inv[o]) for o in inv if o not in outs); da=round(sum(sum(inv[o].values()) for o in inv if o not in outs))
 dr=round(sum(sum(ret[o].values()) for o in ret if o not in outs))
-ok=(si==bi+di and abs(sa-ba-da)<=max(bi,1) and abs(ra-br-dr)<=max(ri,1))
-chk={'ok':ok,'updated':now.strftime('%d %b %Y, %I:%M %p'),'sale_rows':sr,'sale_inv':si,'sale_amt':sa,'built_inv':bi,'built_amt':ba,'drop_inv':di,'drop_amt':da,'ret_rows':rr,'ret_amt':ra,'built_ret':br,'drop_ret':dr}
+dvs=sum(a[4] for a in divagg.values() if a[0][:7]==YM);dvr=sum(a[5] for a in divagg.values() if a[0][:7]==YM)
+ok=(si==bi+di and abs(sa-ba-da)<=max(bi,1) and abs(ra-br-dr)<=max(ri,1) and abs(sa-dvs)<=200 and abs(ra-dvr)<=50 and not unmap)
+chk={'ok':ok,'updated':now.strftime('%d %b %Y, %I:%M %p'),'sale_rows':sr,'sale_inv':si,'sale_amt':sa,'built_inv':bi,'built_amt':ba,'drop_inv':di,'drop_amt':da,'ret_rows':rr,'ret_amt':ra,'built_ret':br,'drop_ret':dr,'div_sale':round(dvs),'div_ret':round(dvr),'unmapped':len(unmap)}
 json.dump(chk,open(os.path.join(outdir,'check.json'),'w',encoding='utf-8'))
 print('CHECK',chk)
 # --- credit report 7719 ---
