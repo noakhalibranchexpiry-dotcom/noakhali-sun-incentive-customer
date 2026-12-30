@@ -102,6 +102,16 @@ for (dt,oid,code),(nm,ov,rv,rt,cs) in divraw.items():
     dv=divmap.get(code,'')
     if not dv:unmap[code]=[nm,round(unmap.get(code,[nm,0])[1]+ov-rv)]
     divprods[code]=[nm,dv];a=divagg.setdefault((dt,rt,cs,code),[dt,rt,cs,code,0,0]);a[4]+=round(ov);a[5]+=round(rv)
+if mode!='full':
+    try:
+        _old=json.load(open(os.path.join(root,'div.json'),encoding='utf-8'))
+        for _d,_x,_y,_cd,_o,_r in _old['rows']:
+            if _d[:7]==YM: continue
+            _rt=_old['routes'][_x];_cs=_old['csrs'][_y]
+            a=divagg.setdefault((_d,_rt,_cs,_cd),[_d,_rt,_cs,_cd,0,0]);a[4]+=_o;a[5]+=_r
+            if _cd in _old.get('prods',{}): divprods.setdefault(_cd,_old['prods'][_cd])
+        print('div cache merged',len(divagg))
+    except Exception as e: print('div cache skip',e)
 _rts=sorted({a[1] for a in divagg.values()});_css=sorted({a[2] for a in divagg.values()});_ri={x:i for i,x in enumerate(_rts)};_ci={x:i for i,x in enumerate(_css)};_rows=[[a[0],_ri[a[1]],_ci[a[2]],a[3],a[4],a[5]] for a in divagg.values()]
 json.dump({'rows':_rows,'routes':_rts,'csrs':_css,'prods':divprods,'unmapped':[[k]+v for k,v in sorted(unmap.items())]},open(os.path.join(outdir,'div.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print('div rows',len(divagg),'UNMAPPED',sorted(unmap.items()))
