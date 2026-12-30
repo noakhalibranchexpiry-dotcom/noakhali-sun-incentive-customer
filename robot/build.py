@@ -53,9 +53,9 @@ with open(os.path.join(dl,'7634.csv'),encoding='utf-8-sig') as fh:
         if mode=='full' or ym==YM:
             ck=ym+'-'+str((int(r['Invoice_Date'][8:10])-1)//10+1)
             lines[ck][r['Invoice_No'].strip()].append([(r.get('Material_Code') or '').strip(),(r.get('Material_Description') or '').strip(),(r.get('Size') or '').strip(),(r.get('Batch') or '').strip(),(r.get('Expiry_Date') or '')[:10],num(r.get('Quantity')),num(r.get('Box')),round(num(r.get('TP_Per_Unit')),2),round(num(r.get('TP_Value')),2),round(num(r.get('Net_Discount_Value')),2),round(num(r.get('Net_Promotion_Value'))+num(r.get('Net_Free_Item_Value')),2),round(num(r.get('VAT(17.4%)')),2),round(num(r.get('Net_Line_Value')),2)])
-        if ym in prev3: prevsale[oid]+=num(r.get('TP_Value')); activeprev.add(oid); inv3[oid][(r['Invoice_No'].strip(),dstr(r['Invoice_Date']))]+=num(r.get('TP_Value'))
+        if ym in prev3: prevsale[oid]+=num(r.get('TP_Value')); activeprev.add(oid); inv3[oid][(r['Invoice_No'].strip(),dstr(r['Invoice_Date']),(r.get('SAP_Code') or '').strip()[:2])]+=num(r.get('TP_Value'))
         if ym!=YM: continue
-        inv[oid][(r['Invoice_No'].strip(),dstr(r['Invoice_Date']))]+=num(r.get('TP_Value'))
+        inv[oid][(r['Invoice_No'].strip(),dstr(r['Invoice_Date']),(r.get('SAP_Code') or '').strip()[:2])]+=num(r.get('TP_Value'))
         offer[oid]+=num(r['Net_Discount_Value'])+num(r['Net_Promotion_Value'])+num(r['Net_Free_Item_Value'])
 for ck,v in lines.items():
     json.dump(v,open(os.path.join(outdir,'lines-'+ck+'.json'),'w',encoding='utf-8'),separators=(',',':'))
@@ -90,15 +90,15 @@ with open(os.path.join(dl,'6421.csv'),encoding='utf-8-sig') as fh:
 print('missing in master',[(o,saleinfo[o]['name'],saleinfo[o]['csr'],saleinfo[o]['beat']) for o in saleinfo if o not in master])
 print('master',len(master),'sale4',len(sale4),'in master with sale',len(sale4 & set(master)))
 def lists(oid):
-    i=[{'no':k[0],'date':k[1],'amt':round(v)} for k,v in sorted(inv[oid].items(),key=lambda x:x[0][1])]
+    i=[{'no':k[0],'date':k[1],'amt':round(v),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(inv[oid].items(),key=lambda x:x[0][1])]
     t=[{'no':k[0],'date':k[1],'reason':k[2],'amt':round(v)} for k,v in sorted(ret[oid].items(),key=lambda x:x[0][1])]
-    e=[{'no':k[0],'date':k[1],'amt':round(v)} for k,v in sorted(exp[oid].items(),key=lambda x:x[0][1])]
+    e=[{'no':k[0],'date':k[1],'amt':round(v),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(exp[oid].items(),key=lambda x:x[0][1])]
     return i,t,e
 def lists3(oid):
     if oid in detail: return detail[oid][0],detail[oid][1],(detail[oid][2] if len(detail[oid])>2 else [])
-    i=[{'no':k[0],'date':k[1],'amt':round(v)} for k,v in sorted(inv3[oid].items(),key=lambda x:x[0][1])]
+    i=[{'no':k[0],'date':k[1],'amt':round(v),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(inv3[oid].items(),key=lambda x:x[0][1])]
     t=[{'no':k[0],'date':k[1],'reason':k[2],'amt':round(v)} for k,v in sorted(ret3[oid].items(),key=lambda x:x[0][1])]
-    e3=[{'no':k[0],'date':k[1],'amt':round(v)} for k,v in sorted(exp3[oid].items(),key=lambda x:x[0][1])]
+    e3=[{'no':k[0],'date':k[1],'amt':round(v),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(exp3[oid].items(),key=lambda x:x[0][1])]
     return i,t,e3
 def figures(oid):
     i,t,e=lists(oid)
