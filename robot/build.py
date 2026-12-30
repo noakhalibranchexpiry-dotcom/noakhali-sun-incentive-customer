@@ -52,7 +52,7 @@ with open(os.path.join(dl,'7634.csv'),encoding='utf-8-sig') as fh:
         cand=(r['Invoice_Date'] or '')[:10]+(' '+ct if ct else '')
         if cand>lastinv: lastinv=cand
         oid=r['Outlet_ID'].strip(); sale4.add(oid)
-        dk=((r['Invoice_Date'] or '')[:10],oid,(r.get('Material_Code') or '').strip());dv=divraw.setdefault(dk,[(r.get('Material_Description') or '').strip(),0,0,(r.get('Route') or '').strip(),(r.get('DSE_Code') or '').strip().lower()]);dv[1]+=num(r.get('TP_Value'))
+        dk=((r['Invoice_Date'] or '')[:10],oid,(r.get('Material_Code') or '').strip());dv=divraw.setdefault(dk,[(r.get('Material_Description') or '').strip(),0,0,(r.get('Route') or '').strip(),(r.get('DSE_Code') or '').strip().lower(),0,0]);dv[1]+=num(r.get('TP_Value'));dv[5]+=num(r.get('Box'))
         if ym==YM and oid not in saleinfo: saleinfo[oid]={'outlet':oid,'name':(r.get('Outlet_Name') or '').strip(),'sun':(r.get('Outlet_Code') or '').strip(),'addr':(r.get('Town') or '').strip(),'owner':'','phone':'','type':(r.get('Outlet_Type') or '').strip(),'beat':(r.get('Route') or '').strip(),'csr':(r.get('DSE_Code') or '').strip().lower(),'created':''}
         if mode=='full' or ym==YM:
             ck=ym+'-'+str((int(r['Invoice_Date'][8:10])-1)//10+1)
@@ -71,7 +71,7 @@ with open(os.path.join(dl,'7712.csv'),encoding='utf-8-sig') as fh:
         if ym not in window: continue
         oid=r['Outlet_ID'].strip()
         cd=next((v for k,v in r.items() if k and 'reat' in k.lower() and v),r['Invoice_Date'])
-        dk=((r['Invoice_Date'] or '')[:10],oid,(r.get('Material_Code') or '').strip());dv=divraw.setdefault(dk,[(r.get('Material_Description') or '').strip(),0,0,(r.get('Route') or '').strip(),(r.get('DSE_Code') or r.get('Login_ID') or '').strip().lower()]);dv[2]+=num(r.get('TP_Value'))
+        dk=((r['Invoice_Date'] or '')[:10],oid,(r.get('Material_Code') or '').strip());dv=divraw.setdefault(dk,[(r.get('Material_Description') or '').strip(),0,0,(r.get('Route') or '').strip(),(r.get('DSE_Code') or r.get('Login_ID') or '').strip().lower(),0,0]);dv[2]+=num(r.get('TP_Value'));dv[6]+=num(r.get('Box'))
         if ym in prev3: prevret[oid]+=num(r.get('TP_Value')); ret3[oid][(r['Invoice_No'].strip(),dstr(cd),(r['Reason'] or '-').replace('Saleable - ',''))]+=num(r.get('TP_Value'))
         if ym!=YM: continue
         ret[oid][(r['Invoice_No'].strip(),dstr(cd),(r['Reason'] or '-').replace('Saleable - ',''))]+=num(r.get('TP_Value'))
@@ -95,24 +95,25 @@ with open(os.path.join(dl,'6421.csv'),encoding='utf-8-sig') as fh:
 print('missing in master',[(o,saleinfo[o]['name'],saleinfo[o]['csr'],saleinfo[o]['beat']) for o in saleinfo if o not in master])
 print('master',len(master),'sale4',len(sale4),'in master with sale',len(sale4 & set(master)))
 divagg={};unmap={};divprods={}
-for (dt,oid,code),(nm,ov,rv,rt,cs) in divraw.items():
+for (dt,oid,code),(nm,ov,rv,rt,cs,ob,rb) in divraw.items():
     m=master.get(oid) or saleinfo.get(oid) or {}
     rt=rt or m.get('beat','');cs=cs or m.get('csr','')
     if cs not in {'mhlnoakhali0'+str(i) for i in range(1,8)}:continue
     dv=divmap.get(code,'')
     if not dv:unmap[code]=[nm,round(unmap.get(code,[nm,0])[1]+ov-rv)]
-    divprods[code]=[nm,dv];a=divagg.setdefault((dt,rt,cs,code),[dt,rt,cs,code,0,0]);a[4]+=round(ov);a[5]+=round(rv)
+    divprods[code]=[nm,dv];a=divagg.setdefault((dt,rt,cs,code),[dt,rt,cs,code,0,0,0,0]);a[4]+=round(ov);a[5]+=round(rv);a[6]+=round(ob,2);a[7]+=round(rb,2)
 if mode!='full':
     try:
         _old=json.load(open(os.path.join(root,'div.json'),encoding='utf-8'))
-        for _d,_x,_y,_cd,_o,_r in _old['rows']:
+        for _row in _old['rows']:
+            _d,_x,_y,_cd,_o,_r=_row[:6];_ob=_row[6] if len(_row)>6 else 0;_rb=_row[7] if len(_row)>7 else 0
             if _d[:7]==YM: continue
             _rt=_old['routes'][_x];_cs=_old['csrs'][_y]
-            a=divagg.setdefault((_d,_rt,_cs,_cd),[_d,_rt,_cs,_cd,0,0]);a[4]+=_o;a[5]+=_r
+            a=divagg.setdefault((_d,_rt,_cs,_cd),[_d,_rt,_cs,_cd,0,0,0,0]);a[4]+=_o;a[5]+=_r;a[6]+=_ob;a[7]+=_rb
             if _cd in _old.get('prods',{}): divprods.setdefault(_cd,_old['prods'][_cd])
         print('div cache merged',len(divagg))
     except Exception as e: print('div cache skip',e)
-_rts=sorted({a[1] for a in divagg.values()});_css=sorted({a[2] for a in divagg.values()});_ri={x:i for i,x in enumerate(_rts)};_ci={x:i for i,x in enumerate(_css)};_rows=[[a[0],_ri[a[1]],_ci[a[2]],a[3],a[4],a[5]] for a in divagg.values()]
+_rts=sorted({a[1] for a in divagg.values()});_css=sorted({a[2] for a in divagg.values()});_ri={x:i for i,x in enumerate(_rts)};_ci={x:i for i,x in enumerate(_css)};_rows=[[a[0],_ri[a[1]],_ci[a[2]],a[3],a[4],a[5],round(a[6],2),round(a[7],2)] for a in divagg.values()]
 json.dump({'rows':_rows,'routes':_rts,'csrs':_css,'prods':divprods,'unmapped':[[k]+v for k,v in sorted(unmap.items())]},open(os.path.join(outdir,'div.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print('div rows',len(divagg),'UNMAPPED',sorted(unmap.items()))
 def lists(oid):
