@@ -108,7 +108,7 @@ for (dt,oid,code),(nm,ov,rv,rt,cs,ob,rb) in divraw.items():
     rt=rt or m.get('beat','');cs=cs or m.get('csr','')
     if cs not in {'mhlnoakhali0'+str(i) for i in range(1,8)}:continue
     dv=divmap.get(code,'')
-    if not dv:unmap[code]=[nm,round(unmap.get(code,[nm,0])[1]+ov-rv)]
+    if not dv:unmap[code]=[nm,round(unmap.get(code,[nm,0])[1]+ov-rv,2)]
     divprods[code]=[nm,dv];a=divagg.setdefault((dt,rt,cs,code),[dt,rt,cs,code,0,0,0,0]);a[4]+=round(ov,2);a[5]+=round(rv,2);a[6]+=round(ob,2);a[7]+=round(rb,2)
 if mode!='full':
     try:
@@ -135,22 +135,22 @@ _rts=sorted({a[1] for a in divagg.values()}|{x[1] for x in _inv});_css=sorted({a
 json.dump({'rows':_rows,'routes':_rts,'csrs':_css,'prods':divprods,'unmapped':[[k]+v for k,v in sorted(unmap.items())],'inv':[[x[0],_ri[x[1]],_ci[x[2]],x[3],x[4],x[5]] for x in _inv]},open(os.path.join(outdir,'div.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print('div rows',len(divagg),'UNMAPPED',sorted(unmap.items()))
 def lists(oid):
-    i=[{'no':k[0],'date':k[1],'amt':round(v),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(inv[oid].items(),key=lambda x:x[0][1])]
-    t=[{'no':k[0],'date':k[1],'reason':k[2],'amt':round(v)} for k,v in sorted(ret[oid].items(),key=lambda x:x[0][1])]
-    e=[{'no':k[0],'date':k[1],'amt':round(v),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(exp[oid].items(),key=lambda x:x[0][1])]
+    i=[{'no':k[0],'date':k[1],'amt':round(v,2),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(inv[oid].items(),key=lambda x:x[0][1])]
+    t=[{'no':k[0],'date':k[1],'reason':k[2],'amt':round(v,2)} for k,v in sorted(ret[oid].items(),key=lambda x:x[0][1])]
+    e=[{'no':k[0],'date':k[1],'amt':round(v,2),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(exp[oid].items(),key=lambda x:x[0][1])]
     return i,t,e
 def lists3(oid):
     if oid in detail: return detail[oid][0],detail[oid][1],(detail[oid][2] if len(detail[oid])>2 else [])
-    i=[{'no':k[0],'date':k[1],'amt':round(v),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(inv3[oid].items(),key=lambda x:x[0][1])]
-    t=[{'no':k[0],'date':k[1],'reason':k[2],'amt':round(v)} for k,v in sorted(ret3[oid].items(),key=lambda x:x[0][1])]
-    e3=[{'no':k[0],'date':k[1],'amt':round(v),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(exp3[oid].items(),key=lambda x:x[0][1])]
+    i=[{'no':k[0],'date':k[1],'amt':round(v,2),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(inv3[oid].items(),key=lambda x:x[0][1])]
+    t=[{'no':k[0],'date':k[1],'reason':k[2],'amt':round(v,2)} for k,v in sorted(ret3[oid].items(),key=lambda x:x[0][1])]
+    e3=[{'no':k[0],'date':k[1],'amt':round(v,2),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(exp3[oid].items(),key=lambda x:x[0][1])]
     return i,t,e3
 def figures(oid):
     i,t,e=lists(oid)
-    order=round(sum(x['amt'] for x in i)); cmret=round(sum(x['amt'] for x in t)); gross=order-cmret
-    expiry=round(sum(x['amt'] for x in e))
+    order=round(sum(x['amt'] for x in i),2); cmret=round(sum(x['amt'] for x in t),2); gross=round(order-cmret,2)
+    expiry=round(sum(x['amt'] for x in e),2)
     i3,t3,e3=lists3(oid)
-    return i,t,e,gross,expiry,round(prevsale[oid]-prevret[oid]),round(prevsale[oid]),round(prevret[oid]),order,cmret,i3,t3,e3,round(sum(x['amt'] for x in e3))
+    return i,t,e,gross,expiry,round(prevsale[oid]-prevret[oid],2),round(prevsale[oid],2),round(prevret[oid],2),order,cmret,i3,t3,e3,round(sum(x['amt'] for x in e3),2)
 ref=json.load(open(os.path.join(root,'reference.json'),encoding='utf-8'))
 _y,_m=int(YM[:4]),int(YM[5:7]); _pm=f'{_y-1}-12' if _m==1 else f'{_y}-{_m-1:02d}'
 if ref.get('inc_month')!=_pm:
@@ -159,14 +159,14 @@ cust=[]
 for c in ref['inc']:
     oid=c['outlet']; i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret,i3,t3,e3,l3me=figures(oid)
     base=dict(c); base.update(master.get(oid,{}))
-    cust.append({**base,'two':'No','gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid]),'expiry':expiry,'net':gross-round(offer[oid])-expiry-c['lastinc'],'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'exp3':e3,'l3me':l3me,'inc':'Yes'})
+    cust.append({**base,'two':'No','gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid],2),'expiry':expiry,'net':round(gross-round(offer[oid],2)-expiry-c['lastinc'],2),'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'exp3':e3,'l3me':l3me,'inc':'Yes'})
 incmap={c['outlet']:c for c in cust}
 allcust=[]
 for oid in sale4|set(incmap)|{o for o in set(exp3)|set(detail) if master.get(o,{}).get('csr','').lower().split(',')[0] in {'mhlnoakhali0'+str(i) for i in range(1,8)}}|{o for o,m in master.items() if m['created'].startswith(YM) and m['csr'].lower() in {'mhlnoakhali0'+str(i) for i in range(1,8)}}:
     i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret,i3,t3,e3,l3me=figures(oid)
     fallback={k:incmap[oid].get(k,'') for k in ('outlet','name','sun','addr','owner','phone','type','beat','csr')} if oid in incmap else saleinfo.get(oid)
     if oid not in master and not fallback: continue
-    base={**master.get(oid,fallback),'gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid]),'expiry':expiry,'lastinc':0,'net':gross-round(offer[oid])-expiry,'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'exp3':e3,'l3me':l3me,'inc':'No'}
+    base={**master.get(oid,fallback),'gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid],2),'expiry':expiry,'lastinc':0,'net':round(gross-round(offer[oid],2)-expiry,2),'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'exp3':e3,'l3me':l3me,'inc':'No'}
     if oid in incmap:
         ic=incmap[oid]
         base.update({'sun':ic['sun'],'addr':ic['addr'],'gross':ic['gross'],'order':ic['order'],'cmret':ic['cmret'],'offer':ic['offer'],'expiry':ic['expiry'],'lastinc':ic['lastinc'],'net':ic['net'],'prev3':ic['prev3'],'l3mo':ic['l3mo'],'l3mr':ic['l3mr'],'inv3':ic.get('inv3',[]),'ret3':ic.get('ret3',[]),'exp3':ic.get('exp3',[]),'l3me':ic.get('l3me',0),'inc':'Yes'})
@@ -186,16 +186,16 @@ def recount(fn):
         for r in csv.DictReader(fh):
             if (r['Invoice_Date'] or '')[:7]!=YM: continue
             rows+=1; docs.add(r['Invoice_No'].strip()); amt+=num(r.get('TP_Value'))
-    return rows,len(docs),round(amt)
+    return rows,len(docs),round(amt,2)
 sr,si,sa=recount('7634.csv'); rr,ri,ra=recount('7712.csv')
 outs={c['outlet'] for c in allcust}
 bi=sum(len(c['inv']) for c in allcust); ba=sum(x['amt'] for c in allcust for x in c['inv'])
 br=sum(x['amt'] for c in allcust for x in c['ret'])
-di=sum(len(inv[o]) for o in inv if o not in outs); da=round(sum(sum(inv[o].values()) for o in inv if o not in outs))
-dr=round(sum(sum(ret[o].values()) for o in ret if o not in outs))
+di=sum(len(inv[o]) for o in inv if o not in outs); da=round(sum(sum(inv[o].values()) for o in inv if o not in outs),2)
+dr=round(sum(sum(ret[o].values()) for o in ret if o not in outs),2)
 dvs=sum(a[4] for a in divagg.values() if a[0][:7]==YM);dvr=sum(a[5] for a in divagg.values() if a[0][:7]==YM)
-ok=(si==bi+di and abs(sa-ba-da)<=max(bi,1) and abs(ra-br-dr)<=max(ri,1) and abs(sa-dvs)<=200 and abs(ra-dvr)<=50 and not unmap)
-chk={'ok':ok,'updated':now.strftime('%d %b %Y, %I:%M %p'),'sale_rows':sr,'sale_inv':si,'sale_amt':sa,'built_inv':bi,'built_amt':ba,'drop_inv':di,'drop_amt':da,'ret_rows':rr,'ret_amt':ra,'built_ret':br,'drop_ret':dr,'div_sale':round(dvs),'div_ret':round(dvr),'unmapped':len(unmap)}
+ok=(si==bi+di and abs(sa-ba-da)<=1 and abs(ra-br-dr)<=1 and abs(sa-dvs)<=1 and abs(ra-dvr)<=1 and not unmap)
+chk={'ok':ok,'updated':now.strftime('%d %b %Y, %I:%M %p'),'sale_rows':sr,'sale_inv':si,'sale_amt':sa,'built_inv':bi,'built_amt':round(ba,2),'drop_inv':di,'drop_amt':da,'ret_rows':rr,'ret_amt':ra,'built_ret':round(br,2),'drop_ret':dr,'div_sale':round(dvs,2),'div_ret':round(dvr,2),'unmapped':len(unmap)}
 json.dump(chk,open(os.path.join(outdir,'check.json'),'w',encoding='utf-8'))
 print('CHECK',chk)
 # --- credit report 7719 ---
@@ -214,7 +214,7 @@ with open(os.path.join(dl,'7719.csv'),encoding='utf-8-sig') as fh:
             if not re.fullmatch(r'[\s,;.\-]*cash\s*(over\s*)?due[\s,;.\-]*',rem,re.I): continue
             rem='Cash Overdue'
         else: continue
-        credit.append({'inv':(r.get('Invoice_No') or '').strip(),'outlet':(r.get('Outlet_ID') or '').strip(),'name':(r.get('Outlet_Name') or '').strip(),'beat':(r.get('Beat') or '').strip(),'date':(r.get('Invoice_Date') or '').strip()[:10],'amt':round(num(r.get('Invoice_Amount'))),'out':round(num(r.get('Total_Outstanding'))),'days':int(num(r.get('Total_Credit_Days'))),'remarks':rem,'sap':(r.get('SAP_Code') or '').strip(),'csr':csr,'type':typ})
+        credit.append({'inv':(r.get('Invoice_No') or '').strip(),'outlet':(r.get('Outlet_ID') or '').strip(),'name':(r.get('Outlet_Name') or '').strip(),'beat':(r.get('Beat') or '').strip(),'date':(r.get('Invoice_Date') or '').strip()[:10],'amt':round(num(r.get('Invoice_Amount')),2),'out':round(num(r.get('Total_Outstanding')),2),'days':int(num(r.get('Total_Credit_Days'))),'remarks':rem,'sap':(r.get('SAP_Code') or '').strip(),'csr':csr,'type':typ})
 credit.sort(key=lambda x:-x['out'])
 json.dump({'updated':now.strftime('%d %b %Y, %I:%M %p'),'rows':credit},open(os.path.join(outdir,'credit.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print('credit',len(credit),'total',sum(x['out'] for x in credit),'types',sorted(set(x['type'] for x in credit)),'csr',sorted(set(x['csr'] for x in credit)))
