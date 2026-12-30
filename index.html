@@ -45,13 +45,13 @@ let DV=null,DF='',DT='',DCSR='',DBEAT='';
 async function divView(){if(!DV){document.getElementById('out').innerHTML='<div class="card">Loading division...</div>';try{DV=await (await fetch('div.json?t='+Date.now())).json();}catch(e){document.getElementById('out').innerHTML='<div class="card">Division data ekhono ashe nai, workflow run hoile ashbe.</div>';return;}}dvRender();}
 function dvRender(){const rows=DV.rows;if(!rows.length){document.getElementById('out').innerHTML='<div class="card">Division data khali.</div>';return;}
 const mx=rows.reduce((a,r)=>r[0]>a?r[0]:a,'');if(!DT){DT=mx;DF=mx.slice(0,8)+'01';}
-const csrs=[...new Set(rows.map(r=>r[2]))].sort(),beats=[...new Set(rows.filter(r=>!DCSR||r[2]==DCSR).map(r=>r[1]))].sort();
+const csrs=DV.csrs.slice().sort(),beats=[...new Set(rows.filter(r=>!DCSR||DV.csrs[r[2]]==DCSR).map(r=>DV.routes[r[1]]))].sort();
 const sel=(id,val,opts,fn)=>'<select onchange="'+fn+'(this.value)" style="padding:8px;border:1px solid #ccc;border-radius:8px;max-width:100%"><option value="">'+id+'</option>'+opts.map(o=>'<option '+(o==val?'selected ':'')+'value="'+escCR(o)+'">'+escCR(o)+'</option>').join('')+'</select>';
 let h='<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
 +'<input type="date" value="'+DF+'" onchange="DF=this.value;dvRender()" style="padding:7px;border:1px solid #ccc;border-radius:8px">'
 +'<input type="date" value="'+DT+'" onchange="DT=this.value;dvRender()" style="padding:7px;border:1px solid #ccc;border-radius:8px">'
 +sel('All CSR',DCSR,csrs,'v=>{DCSR=v;DBEAT=\'\';dvRender()}')+sel('All Route',DBEAT,beats,'v=>{DBEAT=v;dvRender()}')+'</div></div>';
-const F=rows.filter(r=>r[0]>=DF&&r[0]<=DT&&(!DCSR||r[2]==DCSR)&&(!DBEAT||r[1]==DBEAT));
+const F=rows.filter(r=>r[0]>=DF&&r[0]<=DT&&(!DCSR||DV.csrs[r[2]]==DCSR)&&(!DBEAT||DV.routes[r[1]]==DBEAT));
 const divs={},prods={};let to=0,tr=0;
 F.forEach(r=>{const pr=DV.prods[r[3]]||['',''];const d=pr[1]||'Unmapped';const a=divs[d]=divs[d]||[0,0];a[0]+=r[4];a[1]+=r[5];to+=r[4];tr+=r[5];
 const p=prods[r[3]]=prods[r[3]]||[pr[0],d,0,0];p[2]+=r[4];p[3]+=r[5];});
