@@ -94,16 +94,16 @@ with open(os.path.join(dl,'6421.csv'),encoding='utf-8-sig') as fh:
         master[oid]={'outlet':oid,'name':(r.get('Outlet_Name') or '').strip(),'sun':(r.get('Outlet_Erp_ID') or '').strip(),'addr':(r.get('Address') or '').strip(),'owner':(r.get('Owner_Name') or '').strip(),'phone':(lambda p:'0'+p[-10:] if len(p)>=10 and p[-10]=='1' else p)(''.join(ch for ch in (r.get('Phone_No') or '') if ch.isdigit())),'type':(r.get('Type') or '').strip(),'beat':(r.get('Beat') or '').strip(),'csr':(r.get('Login_ID') or '').strip(),'created':(r.get('Created_Date') or '').strip()}
 print('missing in master',[(o,saleinfo[o]['name'],saleinfo[o]['csr'],saleinfo[o]['beat']) for o in saleinfo if o not in master])
 print('master',len(master),'sale4',len(sale4),'in master with sale',len(sale4 & set(master)))
-divrows=[];unmap={}
+divagg={};unmap={}
 for (dt,oid,code),(nm,ov,rv,rt,cs) in divraw.items():
     m=master.get(oid) or saleinfo.get(oid) or {}
     rt=rt or m.get('beat','');cs=cs or m.get('csr','')
     if cs not in {'mhlnoakhali0'+str(i) for i in range(1,8)}:continue
     dv=divmap.get(code,'')
     if not dv:unmap[code]=[nm,round(unmap.get(code,[nm,0])[1]+ov-rv)]
-    divrows.append([dt,rt,cs,code,nm,dv,round(ov),round(rv)])
-json.dump({'rows':divrows,'unmapped':[[k]+v for k,v in sorted(unmap.items())]},open(os.path.join(outdir,'div.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
-print('div rows',len(divrows),'UNMAPPED',sorted(unmap.items()))
+    a=divagg.setdefault((dt,rt,cs,code),[dt,rt,cs,code,nm,dv,0,0]);a[6]+=round(ov);a[7]+=round(rv)
+json.dump({'rows':list(divagg.values()),'unmapped':[[k]+v for k,v in sorted(unmap.items())]},open(os.path.join(outdir,'div.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
+print('div rows',len(divagg),'UNMAPPED',sorted(unmap.items()))
 def lists(oid):
     i=[{'no':k[0],'date':k[1],'amt':round(v),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(inv[oid].items(),key=lambda x:x[0][1])]
     t=[{'no':k[0],'date':k[1],'reason':k[2],'amt':round(v)} for k,v in sorted(ret[oid].items(),key=lambda x:x[0][1])]
