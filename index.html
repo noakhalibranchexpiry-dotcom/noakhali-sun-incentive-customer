@@ -41,6 +41,30 @@ function expRow(c){const list=(c.exp||[]).map(e=>'<div class="row"><span>'+e.no+
 let CR=null,CCSR='',CBEAT='',CDUE='all';
 const escCR=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+﻿const DLC={};let DR=null;
+async function dvLoadLines(){const yms=[];let d=new Date(DF.slice(0,7)+'-01');const end=DT.slice(0,7);while(d.toISOString().slice(0,7)<=end){yms.push(d.toISOString().slice(0,7));d.setMonth(d.getMonth()+1);}
+for(const ym of yms){if(DLC[ym])continue;const o={},r={};for(let i=1;i<=6;i++){for(const [pre,tgt] of [['lines-',o],['retlines-',r]]){try{const x=await fetch(pre+ym+'-'+i+'.json');if(x.ok)Object.assign(tgt,await x.json());}catch(e){}}}DLC[ym]={o,r};}}
+function dvMatch(code){const p=DV.prods[code]||['',''];if(DR.kind=='prod')return code==DR.key;if(DR.kind=='div')return (p[1]||'Unmapped')==DR.key;return true;}
+async function dvDrill(el,kind,key){const tr=el.closest('tr');if(tr.nextSibling&&tr.nextSibling.className=='invd'){tr.nextSibling.remove();return;}
+document.querySelectorAll('tr.invd').forEach(x=>x.remove());
+const d=document.createElement('tr');d.className='invd';d.innerHTML='<td colspan="'+tr.children.length+'">Loading breakdown...</td>';tr.after(d);
+DR={kind,key,shops:{}};await dvLoadLines();
+(DV.inv||[]).forEach(v=>{const[dt,ri,ci,nm,no,tp]=v;if(dt<DF||dt>DT)return;if(DCSR&&DV.csrs[ci]!=DCSR)return;if(DBEAT&&DV.routes[ri]!=DBEAT)return;
+const src=(DLC[dt.slice(0,7)]||{o:{},r:{}})[tp?'r':'o'];const ls=(src[no]||[]).filter(l=>dvMatch(l[0]));if(!ls.length)return;
+const inv={no,dt,tp,ls,o:0,r:0,ob:0,rb:0};ls.forEach(l=>{if(tp){inv.r+=l[8];inv.rb+=l[6];}else{inv.o+=l[8];inv.ob+=l[6];}});
+const sh=DR.shops[nm]=DR.shops[nm]||{invs:[],o:0,r:0,ob:0,rb:0};sh.invs.push(inv);sh.o+=inv.o;sh.r+=inv.r;sh.ob+=inv.ob;sh.rb+=inv.rb;});
+DR.list=Object.entries(DR.shops).sort((a,b)=>(b[1].o-b[1].r)-(a[1].o-a[1].r));
+if(!DR.list.length){d.innerHTML='<td colspan="'+tr.children.length+'">Breakdown data nai (robot full run lagbe)</td>';return;}
+d.innerHTML='<td colspan="'+tr.children.length+'"><table class="dvtab"><tr><th>Shop</th><th>Order</th><th>Return</th><th>Net</th><th>Net Box</th></tr>'
++DR.list.map(([nm,s],i)=>'<tr onclick="dvShop(this,'+i+')" style="cursor:pointer"><td style="white-space:normal">'+escCR(nm)+'</td><td>'+fmt(Math.round(s.o))+'</td><td>'+fmt(Math.round(s.r))+'</td><td><b>'+fmt(Math.round(s.o-s.r))+'</b></td><td>'+(+(s.ob-s.rb).toFixed(2))+'</td></tr>').join('')+'</table></td>';}
+function dvShop(el,i){const tr=el.closest('tr');if(tr.nextSibling&&tr.nextSibling.className=='shd'){tr.nextSibling.remove();return;}
+const s=DR.list[i][1];s.invs.sort((a,b)=>a.dt<b.dt?-1:1);DR.cur=s;
+const d=document.createElement('tr');d.className='shd';d.innerHTML='<td colspan="5"><table class="dvtab"><tr><th>Invoice</th><th>Date</th><th>Type</th><th>Order</th><th>Return</th><th>Net Box</th></tr>'
++s.invs.map((v,j)=>'<tr onclick="dvInv(this,'+j+')" style="cursor:pointer"><td>'+v.no+'</td><td>'+fmtD(v.dt)+'</td><td>'+(v.tp?'Return':'Order')+'</td><td>'+fmt(Math.round(v.o))+'</td><td>'+fmt(Math.round(v.r))+'</td><td>'+(+(v.ob-v.rb).toFixed(2))+'</td></tr>').join('')+'</table></td>';tr.after(d);}
+function dvInv(el,j){const tr=el.closest('tr');if(tr.nextSibling&&tr.nextSibling.className=='ind'){tr.nextSibling.remove();return;}
+const v=DR.cur.invs[j];const d=document.createElement('tr');d.className='ind';
+d.innerHTML='<td colspan="6"><table class="dvtab"><tr><th>Product</th><th>Pack</th><th>Batch</th><th>Expiry</th><th>Qty</th><th>Box</th><th>TP</th></tr>'
++v.ls.map(l=>'<tr><td style="white-space:normal;font-size:11px">'+escCR(l[1])+'<br><small>'+escCR(l[0])+'</small></td><td>'+escCR(l[2])+'</td><td>'+escCR(l[3])+'</td><td>'+escCR(l[4])+'</td><td>'+l[5]+'</td><td>'+l[6]+'</td><td>'+fmt(Math.round(l[8]))+'</td></tr>').join('')+'</table></td>';tr.after(d);}
 let DV=null,DF='',DT='',DCSR='',DBEAT='';
 async function divView(){if(!DV){document.getElementById('out').innerHTML='<div class="card">Loading division...</div>';try{DV=await (await fetch('div.json?t='+Date.now())).json();}catch(e){document.getElementById('out').innerHTML='<div class="card">Division data ekhono ashe nai, workflow run hoile ashbe.</div>';return;}}dvRender();}
 let DDIV='';function fmtD(s){const m=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];const p=s.split('-');return +p[2]+' '+m[+p[1]-1]+' '+p[0].slice(2)}function dvDiv(v){DDIV=v;dvRender()}function dvCSR(v){DCSR=v;DBEAT='';dvRender()}function dvBeat(v){DBEAT=v;dvRender()}function dvRender(){const rows=DV.rows;if(!rows.length){document.getElementById('out').innerHTML='<div class="card">Division data khali.</div>';return;}
@@ -57,11 +81,11 @@ F.forEach(r=>{const pr=DV.prods[r[3]]||['',''];const d=pr[1]||'Unmapped';const a
 const p=prods[r[3]]=prods[r[3]]||[pr[0],d,0,0,0,0];p[2]+=r[4];p[3]+=r[5];p[4]+=r[6]||0;p[5]+=r[7]||0;});
 h+='<div class="card"><div class="name">Division Summary</div><div style="overflow:auto;max-height:70vh"><table class="dvtab"><tr><th>Division</th><th>Order (TP)</th><th>Return (TP)</th><th>Net (TP)</th><th>Share</th><th>Order Box</th><th>Return Box</th><th>Net Box</th></tr>';
 Object.entries(divs).sort((a,b)=>(b[1][0]-b[1][1])-(a[1][0]-a[1][1])).forEach(([d,a])=>{const net=a[0]-a[1];
-h+='<tr><td><b>'+escCR(d)+'</b></td><td>'+fmt(a[0])+'</td><td>'+fmt(a[1])+'</td><td><b>'+fmt(net)+'</b></td><td>'+(to-tr?Math.round(net*100/(to-tr)):0)+'%</td><td>'+(+a[2].toFixed(2))+'</td><td>'+(+a[3].toFixed(2))+'</td><td><b>'+(+(a[2]-a[3]).toFixed(2))+'</b></td></tr>';});
-h+='<tr><td><b>Total</b></td><td><b>'+fmt(to)+'</b></td><td><b>'+fmt(tr)+'</b></td><td><b>'+fmt(to-tr)+'</b></td><td></td><td><b>'+(+tob.toFixed(2))+'</b></td><td><b>'+(+trb.toFixed(2))+'</b></td><td><b>'+(+(tob-trb).toFixed(2))+'</b></td></tr></table></div></div>';
+h+='<tr onclick="dvDrill(this,\'div\',\''+d+'\')" style="cursor:pointer"><td><b>'+escCR(d)+'</b></td><td>'+fmt(a[0])+'</td><td>'+fmt(a[1])+'</td><td><b>'+fmt(net)+'</b></td><td>'+(to-tr?Math.round(net*100/(to-tr)):0)+'%</td><td>'+(+a[2].toFixed(2))+'</td><td>'+(+a[3].toFixed(2))+'</td><td><b>'+(+(a[2]-a[3]).toFixed(2))+'</b></td></tr>';});
+h+='<tr onclick="dvDrill(this,\'all\',\'\')" style="cursor:pointer"><td><b>Total</b></td><td><b>'+fmt(to)+'</b></td><td><b>'+fmt(tr)+'</b></td><td><b>'+fmt(to-tr)+'</b></td><td></td><td><b>'+(+tob.toFixed(2))+'</b></td><td><b>'+(+trb.toFixed(2))+'</b></td><td><b>'+(+(tob-trb).toFixed(2))+'</b></td></tr></table></div></div>';
 h+='<div class="card"><div class="name">Product Wise</div><div style="overflow:auto;max-height:70vh"><table class="dvtab"><tr><th>Product</th><th>Order (TP)</th><th>Return (TP)</th><th>Net (TP)</th><th>Order Box</th><th>Return Box</th><th>Net Box</th><th>Division</th></tr>';
 Object.entries(prods).sort((a,b)=>a[1][0].localeCompare(b[1][0])).forEach(([c,p])=>{
-h+='<tr><td style="font-size:11px;line-height:1.25;white-space:normal;min-width:105px">'+escCR(p[0])+'<br><small>'+escCR(c)+'</small></td><td>'+fmt(p[2])+'</td><td>'+fmt(p[3])+'</td><td><b>'+fmt(p[2]-p[3])+'</b></td><td>'+(+p[4].toFixed(2))+'</td><td>'+(+p[5].toFixed(2))+'</td><td><b>'+(+(p[4]-p[5]).toFixed(2))+'</b></td><td>'+escCR(p[1])+'</td></tr>';});
+h+='<tr onclick="dvDrill(this,\'prod\',\''+c+'\')" style="cursor:pointer"><td style="font-size:11px;line-height:1.25;white-space:normal;min-width:105px">'+escCR(p[0])+'<br><small>'+escCR(c)+'</small></td><td>'+fmt(p[2])+'</td><td>'+fmt(p[3])+'</td><td><b>'+fmt(p[2]-p[3])+'</b></td><td>'+(+p[4].toFixed(2))+'</td><td>'+(+p[5].toFixed(2))+'</td><td><b>'+(+(p[4]-p[5]).toFixed(2))+'</b></td><td>'+escCR(p[1])+'</td></tr>';});
 h+='</table></div></div>';
 if(DV.unmapped&&DV.unmapped.length)h+='<div class="card" style="border:2px solid #c0392b"><div class="name" style="color:#c0392b">Unmapped Product (division.json e nai)</div>'+DV.unmapped.map(u=>'<div>'+escCR(u[0])+' - '+escCR(u[1])+' : <b>'+fmt(u[2])+'</b></div>').join('')+'</div>';
 document.getElementById('out').innerHTML=h;}

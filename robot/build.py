@@ -39,7 +39,7 @@ if mode!='full':
     prevsale.update(c['sale']); prevret.update(c['ret']); sale4.update(c['active']); detail.update(c.get('detail',{}))
     print('prev3 cache',c['date'],c['months'],'active',len(c['active']))
 lines=collections.defaultdict(lambda:collections.defaultdict(list)); lastinv=''
-divraw={};divmap={}
+divraw={};divmap={};divinv={};retlines=collections.defaultdict(lambda:collections.defaultdict(list))
 for k,v in json.load(open(os.path.join(root,'robot','division.json'),encoding='utf-8')).items():
     for c in v.split(','):divmap[c]=k
 saleinfo={}
@@ -53,6 +53,7 @@ with open(os.path.join(dl,'7634.csv'),encoding='utf-8-sig') as fh:
         if cand>lastinv: lastinv=cand
         oid=r['Outlet_ID'].strip(); sale4.add(oid)
         dk=((r['Invoice_Date'] or '')[:10],oid,(r.get('Material_Code') or '').strip());dv=divraw.setdefault(dk,[(r.get('Material_Description') or '').strip(),0,0,(r.get('Route') or '').strip(),(r.get('DSE_Code') or '').strip().lower(),0,0]);dv[1]+=num(r.get('TP_Value'));dv[5]+=num(r.get('Box'))
+        divinv[r['Invoice_No'].strip()]=[(r['Invoice_Date'] or '')[:10],(r.get('Route') or '').strip(),(r.get('DSE_Code') or '').strip().lower(),oid,(r.get('Outlet_Name') or '').strip(),0]
         if ym==YM and oid not in saleinfo: saleinfo[oid]={'outlet':oid,'name':(r.get('Outlet_Name') or '').strip(),'sun':(r.get('Outlet_Code') or '').strip(),'addr':(r.get('Town') or '').strip(),'owner':'','phone':'','type':(r.get('Outlet_Type') or '').strip(),'beat':(r.get('Route') or '').strip(),'csr':(r.get('DSE_Code') or '').strip().lower(),'created':''}
         if mode=='full' or ym==YM:
             ck=ym+'-'+str((int(r['Invoice_Date'][8:10])-1)//10+1)
@@ -72,9 +73,16 @@ with open(os.path.join(dl,'7712.csv'),encoding='utf-8-sig') as fh:
         oid=r['Outlet_ID'].strip()
         cd=next((v for k,v in r.items() if k and 'reat' in k.lower() and v),r['Invoice_Date'])
         dk=((r['Invoice_Date'] or '')[:10],oid,(r.get('Material_Code') or '').strip());dv=divraw.setdefault(dk,[(r.get('Material_Description') or '').strip(),0,0,(r.get('Route') or '').strip(),(r.get('DSE_Code') or r.get('Login_ID') or '').strip().lower(),0,0]);dv[2]+=num(r.get('TP_Value'));dv[6]+=num(r.get('Box'))
+        divinv[r['Invoice_No'].strip()]=[(r['Invoice_Date'] or '')[:10],(r.get('Route') or '').strip(),(r.get('DSE_Code') or r.get('Login_ID') or '').strip().lower(),oid,(r.get('Outlet_Name') or '').strip(),1]
+        if mode=='full' or ym==YM:
+            ck=ym+'-'+str((int(r['Invoice_Date'][8:10])-1)//10+1)
+            retlines[ck][r['Invoice_No'].strip()].append([(r.get('Material_Code') or '').strip(),(r.get('Material_Description') or '').strip(),(r.get('Size') or '').strip(),(r.get('Batch') or '').strip(),(r.get('Expiry_Date') or '')[:10],num(r.get('Quantity')),num(r.get('Box')),round(num(r.get('TP_Per_Unit')),2),round(num(r.get('TP_Value')),2),0,0,0,round(num(r.get('TP_Value')),2)])
         if ym in prev3: prevret[oid]+=num(r.get('TP_Value')); ret3[oid][(r['Invoice_No'].strip(),dstr(cd),(r['Reason'] or '-').replace('Saleable - ',''))]+=num(r.get('TP_Value'))
         if ym!=YM: continue
         ret[oid][(r['Invoice_No'].strip(),dstr(cd),(r['Reason'] or '-').replace('Saleable - ',''))]+=num(r.get('TP_Value'))
+for ck,v in retlines.items():
+    json.dump(v,open(os.path.join(outdir,'retlines-'+ck+'.json'),'w',encoding='utf-8'),separators=(',',':'))
+    print('retlines',ck,len(v),'invoices')
 exp=collections.defaultdict(lambda:collections.defaultdict(float)); exp3=collections.defaultdict(lambda:collections.defaultdict(float)); explines=collections.defaultdict(dict)
 with open(os.path.join(dl,'7862.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
@@ -113,8 +121,18 @@ if mode!='full':
             if _cd in _old.get('prods',{}): divprods.setdefault(_cd,_old['prods'][_cd])
         print('div cache merged',len(divagg))
     except Exception as e: print('div cache skip',e)
-_rts=sorted({a[1] for a in divagg.values()});_css=sorted({a[2] for a in divagg.values()});_ri={x:i for i,x in enumerate(_rts)};_ci={x:i for i,x in enumerate(_css)};_rows=[[a[0],_ri[a[1]],_ci[a[2]],a[3],a[4],a[5],round(a[6],2),round(a[7],2)] for a in divagg.values()]
-json.dump({'rows':_rows,'routes':_rts,'csrs':_css,'prods':divprods,'unmapped':[[k]+v for k,v in sorted(unmap.items())]},open(os.path.join(outdir,'div.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
+_inv=[]
+for _no,(_d,_rt,_cs,_oid,_nm,_tp) in divinv.items():
+    _m=master.get(_oid) or saleinfo.get(_oid) or {};_rt=_rt or _m.get('beat','');_cs=_cs or _m.get('csr','');_nm=_nm or _m.get('name','') or _oid
+    if _cs in {'mhlnoakhali0'+str(i) for i in range(1,8)}:_inv.append([_d,_rt,_cs,_nm,_no,_tp])
+if mode!='full':
+    try:
+        _seen={x[4] for x in _inv}
+        for _x in _old.get('inv',[]):
+            if _x[0][:7]!=YM and _x[4] not in _seen:_inv.append([_x[0],_old['routes'][_x[1]],_old['csrs'][_x[2]],_x[3],_x[4],_x[5]])
+    except Exception as e:print('inv cache skip',e)
+_rts=sorted({a[1] for a in divagg.values()}|{x[1] for x in _inv});_css=sorted({a[2] for a in divagg.values()}|{x[2] for x in _inv});_ri={x:i for i,x in enumerate(_rts)};_ci={x:i for i,x in enumerate(_css)};_rows=[[a[0],_ri[a[1]],_ci[a[2]],a[3],a[4],a[5],round(a[6],2),round(a[7],2)] for a in divagg.values()]
+json.dump({'rows':_rows,'routes':_rts,'csrs':_css,'prods':divprods,'unmapped':[[k]+v for k,v in sorted(unmap.items())],'inv':[[x[0],_ri[x[1]],_ci[x[2]],x[3],x[4],x[5]] for x in _inv]},open(os.path.join(outdir,'div.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print('div rows',len(divagg),'UNMAPPED',sorted(unmap.items()))
 def lists(oid):
     i=[{'no':k[0],'date':k[1],'amt':round(v),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(inv[oid].items(),key=lambda x:x[0][1])]
