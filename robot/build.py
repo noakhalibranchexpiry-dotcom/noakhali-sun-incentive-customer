@@ -134,10 +134,10 @@ if mode!='full':
     try:
         _seen={x[4] for x in _inv}
         for _x in _old.get('inv',[]):
-            if _x[0][:7]!=YM and _x[4] not in _seen:_inv.append([_x[0],_old['routes'][_x[1]],_old['csrs'][_x[2]],_x[3],_x[4],_x[5]])
+            if _x[0][:7]!=YM and _x[4] not in _seen:_inv.append([_x[0],_old['routes'][_x[1]],_old['csrs'][_x[2]],_x[3],_x[4],_x[5],_x[6] if len(_x)>6 else ''])
     except Exception as e:print('inv cache skip',e)
 _rts=sorted({a[1] for a in divagg.values()}|{x[1] for x in _inv});_css=sorted({a[2] for a in divagg.values()}|{x[2] for x in _inv});_ri={x:i for i,x in enumerate(_rts)};_ci={x:i for i,x in enumerate(_css)};_rows=[[a[0],_ri[a[1]],_ci[a[2]],a[3],round(a[4],2),round(a[5],2),round(a[6],2),round(a[7],2)] for a in divagg.values()]
-json.dump({'rows':_rows,'routes':_rts,'csrs':_css,'prods':divprods,'unmapped':[[k]+v for k,v in sorted(unmap.items())],'inv':[[x[0],_ri[x[1]],_ci[x[2]],x[3],x[4],x[5]] for x in _inv]},open(os.path.join(outdir,'div.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
+json.dump({'rows':_rows,'routes':_rts,'csrs':_css,'prods':divprods,'unmapped':[[k]+v for k,v in sorted(unmap.items())],'inv':[[x[0],_ri[x[1]],_ci[x[2]],x[3],x[4],x[5],x[6] if len(x)>6 else ''] for x in _inv]},open(os.path.join(outdir,'div.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 print('div rows',len(divagg),'UNMAPPED',sorted(unmap.items()))
 def lists(oid):
     i=[{'no':k[0],'date':k[1],'amt':round(v,2),'sap':k[2] if len(k)>2 else ''} for k,v in sorted(inv[oid].items(),key=lambda x:x[0][1])]
