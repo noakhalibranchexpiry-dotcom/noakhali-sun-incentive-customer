@@ -142,6 +142,22 @@ for _e in _rows:
    _tot=round(_tp*(1+_vp/100),2);_exp.append(dict(_e,mrp=_mrp,tp=_tp,vat=round(_tot-_tp,2),total=_tot,stock=_q,batches=sorted(_bs,key=lambda x:x[1])));print('dual price',_e['code'],_e['name'],'mrp',_mrp,'tp',_tp,'stock',_q)
  else:_exp.append(_e)
 _rows=_exp
+if _invrows:
+ _prows=[];_pos=set();_latest={}
+ for _r in _invrows:
+  _cd=(_r.get('SKU_Code') or '').strip()
+  if not _cd:continue
+  _exd=(_r.get('Expiry_Date') or '').strip()
+  if _cd not in _latest or _exd>=_latest[_cd][0]:_latest[_cd]=[_exd,_r]
+  _q=num(_r.get('Salable Stock (Box)'))
+  if _q>0:
+   _pos.add(_cd);_upc=num(_r.get('UPC'));_tp=round(num(_r.get('TP_Price_Without_Vat'))*_upc,2);_tot=round(_tp*(1+num(_r.get('VAT(%)'))/100),2);_bk=next((k for k in _r if k.strip().lower()=='batch'),'')
+   _prows.append({'code':_cd,'name':(_r.get('SKU') or '').strip(),'div':divmap.get(_cd,'No Division'),'batch':(_r.get(_bk) or '').strip() if _bk else '','expiry':_exd,'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':round(num(_r.get('Mrp'))*_upc,2),'stock':_q,'batches':[]})
+ for _cd,(_exd,_r) in _latest.items():
+  if _cd not in _pos:
+   _upc=num(_r.get('UPC'));_tp=round(num(_r.get('TP_Price_Without_Vat'))*_upc,2);_tot=round(_tp*(1+num(_r.get('VAT(%)'))/100),2)
+   _prows.append({'code':_cd,'name':(_r.get('SKU') or '').strip(),'div':divmap.get(_cd,'No Division'),'batch':'','expiry':'','upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':round(num(_r.get('Mrp'))*_upc,2),'stock':0,'batches':[]})
+ _rows=_prows;print('pricelist batch rows',len(_rows),'unique',len(_latest),'zero',len(_latest)-len(_pos))
 json.dump({'rows':_rows},open(os.path.join(outdir,'pricelist.json'),'w',encoding='utf-8'),ensure_ascii=False)
 print('pricelist',len(_rows),'from invoice',len(plist),'changed',_chg)
 ret=collections.defaultdict(lambda:collections.defaultdict(float))
