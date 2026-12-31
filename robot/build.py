@@ -10,6 +10,7 @@ for i in range(3,-1,-1):
     mm=now.month-i; yy=now.year
     while mm<1: mm+=12; yy-=1
     months.append('%04d-%02d'%(yy,mm))
+price={}
 prev3=set(months[:3]); window=set(months)
 print('window',months)
 def dstr(s):
@@ -52,6 +53,8 @@ with open(os.path.join(dl,'7634.csv'),encoding='utf-8-sig') as fh:
         ct=next((str(v).strip() for k,v in r.items() if k and 'reat' in k.lower() and v and ':' in str(v)),'')
         cand=(r['Invoice_Date'] or '')[:10]+(' '+ct if ct else '')
         if cand>lastinv: lastinv=cand
+        _rk=globals().get('_rk') or next((k for k in r if k and 'rate' in k.lower() and 'vat' in k.lower()),'');globals()['_rk']=_rk;_uk=globals().get('_uk') or next((k for k in r if k and 'upc' in k.lower()),'');globals()['_uk']=_uk;_bp=round(num(r.get(_rk))*num(r.get(_uk)),2) if _rk and _uk else 0
+        if _bp>0: price.setdefault((r.get('Material_Code') or '').strip(),[(r.get('Material_Description') or '').strip(),{}])[1].setdefault((r['Invoice_Date'] or '')[:10],set()).add(_bp)
         oid=r['Outlet_ID'].strip(); sale4.add(oid)
         dk=((r['Invoice_Date'] or '')[:10],oid,(r.get('Material_Code') or '').strip());dv=divraw.setdefault(dk,[(r.get('Material_Description') or '').strip(),0,0,(r.get('Route') or '').strip(),(r.get('DSE_Code') or '').strip().lower(),0,0]);dv[1]+=num(r.get('TP_Value'));dv[5]+=num(r.get('Box'))
         divinv[r['Invoice_No'].strip()]=[(r['Invoice_Date'] or '')[:10],(r.get('Route') or '').strip(),(r.get('DSE_Code') or '').strip().lower(),oid,(r.get('Outlet_Name') or '').strip(),0,(r.get('SAP_Code') or '').strip()[:2]]
@@ -70,6 +73,17 @@ with open(os.path.join(dl,'7634.csv'),encoding='utf-8-sig') as fh:
 for ck,v in lines.items():
     json.dump(v,open(os.path.join(outdir,'lines-'+ck+'.json'),'w',encoding='utf-8'),separators=(',',':'))
     print('lines',ck,len(v),'invoices')
+_ev=[]
+for _code,(_nm,_days) in price.items():
+    _prev=None
+    for _d in sorted(_days):
+        for _p in sorted(_days[_d]):
+            if _prev is not None and _p!=_prev and _d[:7]==YM: _ev.append({'date':_d,'name':_nm,'old':_prev,'new':_p})
+            _prev=_p
+_ev.sort(key=lambda x:(x['date'],x['name']),reverse=True)
+_td=lastinv[:10]
+json.dump({'updated':_td,'today':[e for e in _ev if e['date']==_td],'month':_ev},open(os.path.join(outdir,'price.json'),'w',encoding='utf-8'),separators=(',',':'))
+print('price changes today',len([e for e in _ev if e['date']==_td]),'month',len(_ev))
 ret=collections.defaultdict(lambda:collections.defaultdict(float))
 with open(os.path.join(dl,'7712.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
