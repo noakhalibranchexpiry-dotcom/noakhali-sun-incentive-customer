@@ -33,7 +33,10 @@ h+='<tr style="background:'+(p?'#fff':'#f8d7da')+'"><td><b>'+r.line+'</b><br><se
 h+='<tr style="font-weight:700;background:#dcefe6"><td>Total</td><td></td><td style="text-align:right">'+fmt(tt)+'</td><td style="text-align:right">'+fmt(tm)+'</td></tr></table>';
 document.getElementById('calcOut').innerHTML=h;}
 async function calcOCR(inp){const f=inp.files[0];if(!f)return;const msg=document.getElementById('calcMsg');msg.textContent='Photo portese, ektu wait...';
-try{if(!window.Tesseract)await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
-const r=await Tesseract.recognize(f,'eng');document.getElementById('calcTxt').value=r.data.text.trim();
-msg.textContent='Photo theke text asche. Bhul thakle thik kore Calculate chapen.';}
-catch(e){msg.textContent='OCR hoilo na, internet check kore abar try koren.';}}
+try{const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f);});
+const r=await fetch('https://expiry-list-reader.noakhalibranchexpiry.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:data,mime:f.type||'image/jpeg'})});
+const d=await r.json();if(!d.text)throw new Error(d.error||r.status);
+document.getElementById('calcTxt').value=d.text.trim();
+msg.textContent='Photo theke text asche. Bhul thakle thik kore Calculate chapen.';
+calcRun();}
+catch(e){msg.textContent='Photo pora hoilo na: '+e;}}
