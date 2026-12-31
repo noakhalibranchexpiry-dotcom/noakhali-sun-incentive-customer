@@ -96,9 +96,16 @@ print('price changes today',len([e for e in _ev if e['date']==_td]),'month',len(
 try:
  _rd=csv.DictReader(open(os.path.join(dl,'7698.csv'),encoding='utf-8-sig'));_invrows=list(_rd)
  print('7698 rows',len(_invrows),'cols',_rd.fieldnames)
- [print('7698 sample',_r) for _r in _invrows[:3]]
+ _stock={};_invinfo={}
+ for _r in _invrows:
+  _cd=(_r.get('SKU_Code') or '').strip()
+  if not _cd:continue
+  _stock[_cd]=round(_stock.get(_cd,0)+num(_r.get('Salable Stock (Box)')),2)
+  _key=(_r.get('Expiry_Date') or '',num(_r.get('Salable Stock (Box)')))
+  if _cd not in _invinfo or _key>=_invinfo[_cd][0]:_invinfo[_cd]=[_key,(_r.get('SKU') or '').strip(),num(_r.get('UPC')),round(num(_r.get('Mrp'))*num(_r.get('UPC')),2),round(num(_r.get('TP_Price_Without_Vat'))*num(_r.get('UPC')),2),num(_r.get('VAT(%)'))]
+ print('7698 stock codes',len(_stock),'positive',sum(1 for _v in _stock.values() if _v>0))
 except Exception as _ex:
- _invrows=[];print('7698 nai',_ex)
+ _invrows=[];_stock={};_invinfo={};print('7698 nai',_ex)
 try:_old=json.load(open(os.path.join(root,'pricelist.json'),encoding='utf-8'))['rows']
 except Exception:_old=[]
 _rows=[];_seen=set();_chg=0
@@ -108,11 +115,16 @@ for _e in _old:
   _dt,_nm,_upc,_tp,_tot=plist[_cd];_tp=_tp or round(_tot/1.174,2)
   if abs(_tot-_e.get('total',0))>=0.01:_chg+=1;print('pricelist change',_cd,_nm,_e.get('total'),'->',_tot)
   _e=dict(_e,name=_nm or _e['name'],div=divmap.get(_cd,_e.get('div','')),upc=_upc,tp=_tp,vat=round(_tot-_tp,2),total=_tot,mrp=_e.get('mrp',0))
+ _e=dict(_e,stock=_stock.get(_cd,0),mrp=_e.get('mrp',0) or (_invinfo[_cd][3] if _cd in _invinfo else 0))
  _rows.append(_e)
 for _cd in plist:
  if _cd not in _seen:
   _dt,_nm,_upc,_tp,_tot=plist[_cd];_tp=_tp or round(_tot/1.174,2)
-  _rows.insert(0,{'code':_cd,'name':_nm,'div':divmap.get(_cd,'New'),'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':0});print('pricelist new, mrp 0',_cd,_nm)
+  _rows.insert(0,{'code':_cd,'name':_nm,'div':divmap.get(_cd,'New'),'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':(_invinfo[_cd][3] if _cd in _invinfo else 0),'stock':_stock.get(_cd,0)});_seen.add(_cd);print('pricelist new',_cd,_nm)
+for _cd,_qty in _stock.items():
+ if _qty>0 and _cd not in _seen and _cd in _invinfo:
+  _k,_nm,_upc,_mrp,_tp,_vatp=_invinfo[_cd];_tot=round(_tp*(1+_vatp/100),2)
+  _rows.insert(0,{'code':_cd,'name':_nm,'div':divmap.get(_cd,'New'),'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':_mrp,'stock':_qty});print('pricelist inventory new',_cd,_nm,_qty)
 json.dump({'rows':_rows},open(os.path.join(outdir,'pricelist.json'),'w',encoding='utf-8'),ensure_ascii=False)
 print('pricelist',len(_rows),'from invoice',len(plist),'changed',_chg)
 ret=collections.defaultdict(lambda:collections.defaultdict(float))
