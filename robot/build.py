@@ -56,7 +56,7 @@ with open(os.path.join(dl,'7634.csv'),encoding='utf-8-sig') as fh:
         _rk=globals().get('_rk') or next((k for k in r if k and 'rate' in k.lower() and 'vat' in k.lower()),'');globals()['_rk']=_rk;_uk=globals().get('_uk') or next((k for k in r if k and 'upc' in k.lower()),'');globals()['_uk']=_uk;_bp=round(num(r.get(_rk))*num(r.get(_uk)),2) if _rk and _uk else 0
         if _bp>0: price.setdefault((r.get('Material_Code') or '').strip(),[(r.get('Material_Description') or '').strip(),{}])[1].setdefault((r['Invoice_Date'] or '')[:10],set()).add(_bp)
         _cd=(r.get('Material_Code') or '').strip();_dt=(r['Invoice_Date'] or '')[:10];_tb=round(num(r.get('TP_Per_Unit'))*num(r.get(_uk)),2) if _uk else 0
-        if _bp>0 and _cd in divmap and (_cd not in plist or (_dt,_bp)>=(plist[_cd][0],plist[_cd][4])): plist[_cd]=[_dt,(r.get('Material_Description') or '').strip(),num(r.get(_uk)),_tb,_bp]
+        if _bp>0 and _cd and (_cd not in plist or (_dt,_bp)>=(plist[_cd][0],plist[_cd][4])): plist[_cd]=[_dt,(r.get('Material_Description') or '').strip(),num(r.get(_uk)),_tb,_bp]
         oid=r['Outlet_ID'].strip(); sale4.add(oid)
         dk=((r['Invoice_Date'] or '')[:10],oid,(r.get('Material_Code') or '').strip());dv=divraw.setdefault(dk,[(r.get('Material_Description') or '').strip(),0,0,(r.get('Route') or '').strip(),(r.get('DSE_Code') or '').strip().lower(),0,0]);dv[1]+=num(r.get('TP_Value'));dv[5]+=num(r.get('Box'))
         divinv[r['Invoice_No'].strip()]=[(r['Invoice_Date'] or '')[:10],(r.get('Route') or '').strip(),(r.get('DSE_Code') or '').strip().lower(),oid,(r.get('Outlet_Name') or '').strip(),0,(r.get('SAP_Code') or '').strip()[:2]]
@@ -103,10 +103,10 @@ for _e in _old:
   if abs(_tot-_e.get('total',0))>=0.01:_chg+=1;print('pricelist change',_cd,_nm,_e.get('total'),'->',_tot)
   _e=dict(_e,name=_nm or _e['name'],div=divmap.get(_cd,_e.get('div','')),upc=_upc,tp=_tp,vat=round(_tot-_tp,2),total=_tot,mrp=_e.get('mrp',0))
  _rows.append(_e)
-for _cd in divmap:
- if _cd in plist and _cd not in _seen:
+for _cd in plist:
+ if _cd not in _seen:
   _dt,_nm,_upc,_tp,_tot=plist[_cd];_tp=_tp or round(_tot/1.174,2)
-  _rows.append({'code':_cd,'name':_nm,'div':divmap[_cd],'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':0});print('pricelist new, mrp 0',_cd,_nm)
+  _rows.append({'code':_cd,'name':_nm,'div':divmap.get(_cd,'New'),'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':0});print('pricelist new, mrp 0',_cd,_nm)
 json.dump({'rows':_rows},open(os.path.join(outdir,'pricelist.json'),'w',encoding='utf-8'),ensure_ascii=False)
 print('pricelist',len(_rows),'from invoice',len(plist),'changed',_chg)
 ret=collections.defaultdict(lambda:collections.defaultdict(float))
