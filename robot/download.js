@@ -17,7 +17,7 @@ if(process.env.FULL==='1')FULL=true;
  const page=await browser.newPage();
  const client=await page.createCDPSession();
  await client.send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:DL,eventsEnabled:true});
- for(const [id,from] of [[7634,FULL?FROM4:FROM],[7712,FULL?FROM4:FROM],[7862,FULL?FROM4:FROM],[7719,null],[6421,null]]){
+ for(const [id,from] of [[7634,FULL?FROM4:FROM],[7712,FULL?FROM4:FROM],[7862,FULL?FROM4:FROM],[7719,null],[6421,null],[7698,null]]){
   console.log('Report',id,from||'(as is)','to',from?TO:'');
   await go(page,id);
   if(page.url().includes('/users/login')){

@@ -93,6 +93,12 @@ _td=lastinv[:10]
 _f=lambda k:'%04d-%02d'%(int(YM[:4])-((int(YM[5:7])-k)<1),(int(YM[5:7])-k)%12 or 12)
 json.dump({'updated':_td,'today':[e for e in _ev if e['date']==_td],'month':[e for e in _ev if e['date'][:7]==YM],'last3':[e for e in _ev if _f(3)<=e['date'][:7]<_f(0)]},open(os.path.join(outdir,'price.json'),'w',encoding='utf-8'),separators=(',',':'))
 print('price changes today',len([e for e in _ev if e['date']==_td]),'month',len(_ev))
+try:
+ _rd=csv.DictReader(open(os.path.join(dl,'7698.csv'),encoding='utf-8-sig'));_invrows=list(_rd)
+ print('7698 rows',len(_invrows),'cols',_rd.fieldnames)
+ [print('7698 sample',_r) for _r in _invrows[:3]]
+except Exception as _ex:
+ _invrows=[];print('7698 nai',_ex)
 try:_old=json.load(open(os.path.join(root,'pricelist.json'),encoding='utf-8'))['rows']
 except Exception:_old=[]
 _rows=[];_seen=set();_chg=0
