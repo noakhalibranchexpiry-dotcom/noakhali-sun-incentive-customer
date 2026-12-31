@@ -104,7 +104,7 @@ try:
   if _q>0:
    _bk=next((k for k in _r if k.strip().lower()=='batch'),next((k for k in _r if 'batch' in k.lower() and 'id' not in k.lower()),''))
    _batches.setdefault(_cd,[]).append([(_r.get(_bk) or '').strip() if _bk else '',(_r.get('Expiry_Date') or '').strip(),_q,(_r.get('SAP_Code') or '').strip()])
-    _gk=(round(num(_r.get('Mrp'))*num(_r.get('UPC')),2),round(num(_r.get('TP_Price_Without_Vat'))*num(_r.get('UPC')),2));_g=_byprice.setdefault(_cd,{}).setdefault(_gk,[0,[],num(_r.get('VAT(%)'))]);_g[0]=round(_g[0]+_q,2);_g[1].append(_batches[_cd][-1])
+   _gk=(round(num(_r.get('Mrp'))*num(_r.get('UPC')),2),round(num(_r.get('TP_Price_Without_Vat'))*num(_r.get('UPC')),2));_g=_byprice.setdefault(_cd,{}).setdefault(_gk,[0,[],num(_r.get('VAT(%)'))]);_g[0]=round(_g[0]+_q,2);_g[1].append(_batches[_cd][-1])
   _key=(num(_r.get('Salable Stock (Box)'))>0,_r.get('Expiry_Date') or '')
   if _cd not in _invinfo or _key>=_invinfo[_cd][0]:_invinfo[_cd]=[_key,(_r.get('SKU') or '').strip(),num(_r.get('UPC')),round(num(_r.get('Mrp'))*num(_r.get('UPC')),2),round(num(_r.get('TP_Price_Without_Vat'))*num(_r.get('UPC')),2),num(_r.get('VAT(%)'))]
  for _v in _batches.values():_v.sort(key=lambda x:x[1])
