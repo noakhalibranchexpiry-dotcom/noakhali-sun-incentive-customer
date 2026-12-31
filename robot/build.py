@@ -106,7 +106,7 @@ for _e in _old:
 for _cd in plist:
  if _cd not in _seen:
   _dt,_nm,_upc,_tp,_tot=plist[_cd];_tp=_tp or round(_tot/1.174,2)
-  _rows.append({'code':_cd,'name':_nm,'div':divmap.get(_cd,'New'),'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':0});print('pricelist new, mrp 0',_cd,_nm)
+  _rows.insert(0,{'code':_cd,'name':_nm,'div':divmap.get(_cd,'New'),'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':0});print('pricelist new, mrp 0',_cd,_nm)
 json.dump({'rows':_rows},open(os.path.join(outdir,'pricelist.json'),'w',encoding='utf-8'),ensure_ascii=False)
 print('pricelist',len(_rows),'from invoice',len(plist),'changed',_chg)
 ret=collections.defaultdict(lambda:collections.defaultdict(float))
