@@ -96,7 +96,7 @@ print('price changes today',len([e for e in _ev if e['date']==_td]),'month',len(
 try:
  _rd=csv.DictReader(open(os.path.join(dl,'7698.csv'),encoding='utf-8-sig'));_invrows=list(_rd)
  print('7698 rows',len(_invrows),'cols',_rd.fieldnames)
- _stock={};_invinfo={};_batches={}
+ _stock={};_invinfo={};_batches={};_mm=[]
  for _r in _invrows:
   _cd=(_r.get('SKU_Code') or '').strip()
   if not _cd:continue
@@ -104,13 +104,13 @@ try:
   if _q>0:
    _bk=next((k for k in _r if k.strip().lower()=='batch'),next((k for k in _r if 'batch' in k.lower() and 'id' not in k.lower()),''))
    _batches.setdefault(_cd,[]).append([(_r.get(_bk) or '').strip() if _bk else '',(_r.get('Expiry_Date') or '').strip(),_q,(_r.get('SAP_Code') or '').strip()])
-  _key=(_r.get('Expiry_Date') or '',num(_r.get('Salable Stock (Box)')))
+  _key=(num(_r.get('Salable Stock (Box)'))>0,_r.get('Expiry_Date') or '')
   if _cd not in _invinfo or _key>=_invinfo[_cd][0]:_invinfo[_cd]=[_key,(_r.get('SKU') or '').strip(),num(_r.get('UPC')),round(num(_r.get('Mrp'))*num(_r.get('UPC')),2),round(num(_r.get('TP_Price_Without_Vat'))*num(_r.get('UPC')),2),num(_r.get('VAT(%)'))]
  for _v in _batches.values():_v.sort(key=lambda x:x[1])
  print('7698 batch cols',[_k for _k in (_invrows[0] if _invrows else {}) if 'batch' in _k.lower() or 'sap' in _k.lower()])
  print('7698 stock codes',len(_stock),'positive',sum(1 for _v in _stock.values() if _v>0))
 except Exception as _ex:
- _invrows=[];_stock={};_invinfo={};_batches={};print('7698 nai',_ex)
+ _invrows=[];_stock={};_invinfo={};_batches={};_mm=[];print('7698 nai',_ex)
 try:_old=json.load(open(os.path.join(root,'pricelist.json'),encoding='utf-8'))['rows']
 except Exception:_old=[]
 _rows=[];_seen=set();_chg=0
@@ -120,16 +120,18 @@ for _e in _old:
   _dt,_nm,_upc,_tp,_tot=plist[_cd];_tp=_tp or round(_tot/1.174,2)
   if abs(_tot-_e.get('total',0))>=0.01:_chg+=1;print('pricelist change',_cd,_nm,_e.get('total'),'->',_tot)
   _e=dict(_e,name=_nm or _e['name'],div=divmap.get(_cd,_e.get('div','')),upc=_upc,tp=_tp,vat=round(_tot-_tp,2),total=_tot,mrp=_e.get('mrp',0))
+ if _cd in _invinfo and _stock.get(_cd,0)>0 and (abs(num(_e.get('tp'))-_invinfo[_cd][4])>0.01 or (_e.get('mrp') and abs(num(_e.get('mrp'))-_invinfo[_cd][3])>0.01)):_mm.append([_cd,_e.get('name'),'site tp/mrp',_e.get('tp'),_e.get('mrp'),'inv tp/mrp',_invinfo[_cd][4],_invinfo[_cd][3]])
  _e=dict(_e,stock=_stock.get(_cd,0),batches=_batches.get(_cd,[]),mrp=_e.get('mrp',0) or (_invinfo[_cd][3] if _cd in _invinfo else 0))
  _rows.append(_e)
 for _cd in plist:
  if _cd not in _seen:
   _dt,_nm,_upc,_tp,_tot=plist[_cd];_tp=_tp or round(_tot/1.174,2)
-  _rows.insert(0,{'code':_cd,'name':_nm,'div':divmap.get(_cd,'New'),'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':(_invinfo[_cd][3] if _cd in _invinfo else 0),'stock':_stock.get(_cd,0),'batches':_batches.get(_cd,[])});_seen.add(_cd);print('pricelist new',_cd,_nm)
+  _rows.insert(0,{'code':_cd,'name':_nm,'div':divmap.get(_cd,'No Division'),'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':(_invinfo[_cd][3] if _cd in _invinfo else 0),'stock':_stock.get(_cd,0),'batches':_batches.get(_cd,[])});_seen.add(_cd);print('pricelist new',_cd,_nm)
+print('price mismatch count',len(_mm));[print('price mismatch',_m) for _m in _mm]
 for _cd,_qty in _stock.items():
  if _qty>0 and _cd not in _seen and _cd in _invinfo:
   _k,_nm,_upc,_mrp,_tp,_vatp=_invinfo[_cd];_tot=round(_tp*(1+_vatp/100),2)
-  _rows.insert(0,{'code':_cd,'name':_nm,'div':divmap.get(_cd,'New'),'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':_mrp,'stock':_qty,'batches':_batches.get(_cd,[])});print('pricelist inventory new',_cd,_nm,_qty)
+  _rows.insert(0,{'code':_cd,'name':_nm,'div':divmap.get(_cd,'No Division'),'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':_mrp,'stock':_qty,'batches':_batches.get(_cd,[])});print('pricelist inventory new',_cd,_nm,_qty)
 json.dump({'rows':_rows},open(os.path.join(outdir,'pricelist.json'),'w',encoding='utf-8'),ensure_ascii=False)
 print('pricelist',len(_rows),'from invoice',len(plist),'changed',_chg)
 ret=collections.defaultdict(lambda:collections.defaultdict(float))
