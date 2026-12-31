@@ -159,6 +159,8 @@ cust=[]
 for c in ref['inc']:
     oid=c['outlet']; i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret,i3,t3,e3,l3me=figures(oid)
     base=dict(c); base.update(master.get(oid,{}))
+    if not base.get('beat'): base['beat']=(saleinfo.get(oid) or {}).get('beat','') or c.get('beat','')
+    if not base.get('csr'): base['csr']=(saleinfo.get(oid) or {}).get('csr','') or c.get('csr','')
     cust.append({**base,'two':'No','gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid],2),'expiry':expiry,'net':round(gross-round(offer[oid],2)-expiry-c['lastinc'],2),'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'exp3':e3,'l3me':l3me,'inc':'Yes'})
 incmap={c['outlet']:c for c in cust}
 allcust=[]
@@ -170,6 +172,8 @@ for oid in sale4|set(incmap)|{o for o in set(exp3)|set(detail) if master.get(o,{
     if oid in incmap:
         ic=incmap[oid]
         base.update({'sun':ic['sun'],'addr':ic['addr'],'gross':ic['gross'],'order':ic['order'],'cmret':ic['cmret'],'offer':ic['offer'],'expiry':ic['expiry'],'lastinc':ic['lastinc'],'net':ic['net'],'prev3':ic['prev3'],'l3mo':ic['l3mo'],'l3mr':ic['l3mr'],'inv3':ic.get('inv3',[]),'ret3':ic.get('ret3',[]),'exp3':ic.get('exp3',[]),'l3me':ic.get('l3me',0),'inc':'Yes'})
+    if not base.get('beat'): base['beat']=(saleinfo.get(oid) or {}).get('beat','') or (incmap.get(oid) or {}).get('beat','')
+    if not base.get('csr'): base['csr']=(saleinfo.get(oid) or {}).get('csr','') or (incmap.get(oid) or {}).get('csr','')
     allcust.append(base)
 allcust.sort(key=lambda x:x['name'])
 if mode=='full':
