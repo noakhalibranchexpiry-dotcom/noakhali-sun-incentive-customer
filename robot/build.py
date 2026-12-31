@@ -144,6 +144,10 @@ for _e in _rows:
 _rows=_exp
 if _invrows:
  _prows=[];_pos=set();_latest={}
+ try:
+  _dov=json.load(open('robot/div_override.json',encoding='utf-8'))
+ except Exception:
+  _dov={}
  for _r in _invrows:
   _cd=(_r.get('SKU_Code') or '').strip()
   if not _cd:continue
@@ -152,11 +156,11 @@ if _invrows:
   _q=num(_r.get('Salable Stock (Box)'))
   if _q>0:
    _pos.add(_cd);_upc=num(_r.get('UPC'));_tp=round(num(_r.get('TP_Price_Without_Vat'))*_upc,2);_tot=round(_tp*(1+num(_r.get('VAT(%)'))/100),2);_bk=next((k for k in _r if k.strip().lower()=='batch'),'')
-   _prows.append({'code':_cd,'name':(_r.get('SKU') or '').strip(),'div':divmap.get(_cd,'No Division'),'batch':(_r.get(_bk) or '').strip() if _bk else '','expiry':_exd,'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':round(num(_r.get('Mrp'))*_upc,2),'stock':_q,'batches':[]})
+   _prows.append({'code':_cd,'name':(_r.get('SKU') or '').strip(),'div':_dov.get(_cd,divmap.get(_cd,'No Division')),'batch':(_r.get(_bk) or '').strip() if _bk else '','expiry':_exd,'upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':round(num(_r.get('Mrp'))*_upc,2),'stock':_q,'batches':[]})
  for _cd,(_exd,_r) in _latest.items():
   if _cd not in _pos:
    _upc=num(_r.get('UPC'));_tp=round(num(_r.get('TP_Price_Without_Vat'))*_upc,2);_tot=round(_tp*(1+num(_r.get('VAT(%)'))/100),2)
-   _prows.append({'code':_cd,'name':(_r.get('SKU') or '').strip(),'div':divmap.get(_cd,'No Division'),'batch':'','expiry':'','upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':round(num(_r.get('Mrp'))*_upc,2),'stock':0,'batches':[]})
+   _prows.append({'code':_cd,'name':(_r.get('SKU') or '').strip(),'div':_dov.get(_cd,divmap.get(_cd,'No Division')),'batch':'','expiry':'','upc':_upc,'tp':_tp,'vat':round(_tot-_tp,2),'total':_tot,'mrp':round(num(_r.get('Mrp'))*_upc,2),'stock':0,'batches':[]})
  _rows=_prows;print('pricelist batch rows',len(_rows),'unique',len(_latest),'zero',len(_latest)-len(_pos))
 json.dump({'rows':_rows},open(os.path.join(outdir,'pricelist.json'),'w',encoding='utf-8'),ensure_ascii=False)
 print('pricelist',len(_rows),'from invoice',len(plist),'changed',_chg)
