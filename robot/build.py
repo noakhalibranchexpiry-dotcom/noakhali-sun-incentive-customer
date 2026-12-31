@@ -78,11 +78,12 @@ for _code,(_nm,_days) in price.items():
     _prev=None
     for _d in sorted(_days):
         for _p in sorted(_days[_d]):
-            if _prev is not None and _p!=_prev and _d[:7]==YM: _ev.append({'date':_d,'name':_nm,'old':_prev,'new':_p})
+            if _prev is not None and _p!=_prev: _ev.append({'date':_d,'name':_nm,'old':_prev,'new':_p})
             _prev=_p
 _ev.sort(key=lambda x:(x['date'],x['name']),reverse=True)
 _td=lastinv[:10]
-json.dump({'updated':_td,'today':[e for e in _ev if e['date']==_td],'month':_ev},open(os.path.join(outdir,'price.json'),'w',encoding='utf-8'),separators=(',',':'))
+_f=lambda k:'%04d-%02d'%(int(YM[:4])-((int(YM[5:7])-k)<1),(int(YM[5:7])-k)%12 or 12)
+json.dump({'updated':_td,'today':[e for e in _ev if e['date']==_td],'month':[e for e in _ev if e['date'][:7]==YM],'last3':[e for e in _ev if _f(3)<=e['date'][:7]<_f(0)]},open(os.path.join(outdir,'price.json'),'w',encoding='utf-8'),separators=(',',':'))
 print('price changes today',len([e for e in _ev if e['date']==_td]),'month',len(_ev))
 ret=collections.defaultdict(lambda:collections.defaultdict(float))
 with open(os.path.join(dl,'7712.csv'),encoding='utf-8-sig') as fh:
