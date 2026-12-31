@@ -80,6 +80,12 @@ for _code,(_nm,_days) in price.items():
         _p=max(_days[_d])
         if _prev is not None and abs(_p-_prev)>=1: _ev.append({'date':_d,'name':_nm,'old':_prev,'new':_p})
         if _prev is None or abs(_p-_prev)>=1: _prev=_p
+_seen=set();_ded=[]
+for _e in sorted(_ev,key=lambda x:x['date']):
+    _k=(_e['name'],round(min(_e['old'],_e['new'])),round(max(_e['old'],_e['new'])))
+    if _k in _seen: continue
+    _seen.add(_k);_ded.append(_e)
+_ev=_ded
 _ev.sort(key=lambda x:(x['date'],x['name']),reverse=True)
 _td=lastinv[:10]
 _f=lambda k:'%04d-%02d'%(int(YM[:4])-((int(YM[5:7])-k)<1),(int(YM[5:7])-k)%12 or 12)
