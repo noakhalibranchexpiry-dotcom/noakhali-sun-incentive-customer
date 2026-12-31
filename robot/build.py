@@ -42,7 +42,7 @@ lines=collections.defaultdict(lambda:collections.defaultdict(list)); lastinv=''
 divraw={};divmap={};divinv={};retlines=collections.defaultdict(lambda:collections.defaultdict(list))
 for k,v in json.load(open(os.path.join(root,'robot','division.json'),encoding='utf-8')).items():
     for c in v.split(','):divmap[c]=k
-saleinfo={}
+saleinfo={};salebeat={}
 with open(os.path.join(dl,'7634.csv'),encoding='utf-8-sig') as fh:
     for r in csv.DictReader(fh):
         ym=(r['Invoice_Date'] or '')[:7]
@@ -54,6 +54,8 @@ with open(os.path.join(dl,'7634.csv'),encoding='utf-8-sig') as fh:
         oid=r['Outlet_ID'].strip(); sale4.add(oid)
         dk=((r['Invoice_Date'] or '')[:10],oid,(r.get('Material_Code') or '').strip());dv=divraw.setdefault(dk,[(r.get('Material_Description') or '').strip(),0,0,(r.get('Route') or '').strip(),(r.get('DSE_Code') or '').strip().lower(),0,0]);dv[1]+=num(r.get('TP_Value'));dv[5]+=num(r.get('Box'))
         divinv[r['Invoice_No'].strip()]=[(r['Invoice_Date'] or '')[:10],(r.get('Route') or '').strip(),(r.get('DSE_Code') or '').strip().lower(),oid,(r.get('Outlet_Name') or '').strip(),0]
+        _sb=(r.get('Route') or '').strip()
+        if _sb and ym>=salebeat.get(oid,('',''))[0]: salebeat[oid]=(ym,_sb)
         if ym==YM and oid not in saleinfo: saleinfo[oid]={'outlet':oid,'name':(r.get('Outlet_Name') or '').strip(),'sun':(r.get('Outlet_Code') or '').strip(),'addr':(r.get('Town') or '').strip(),'owner':'','phone':'','type':(r.get('Outlet_Type') or '').strip(),'beat':(r.get('Route') or '').strip(),'csr':(r.get('DSE_Code') or '').strip().lower(),'created':''}
         if mode=='full' or ym==YM:
             ck=ym+'-'+str((int(r['Invoice_Date'][8:10])-1)//10+1)
@@ -159,7 +161,7 @@ cust=[]
 for c in ref['inc']:
     oid=c['outlet']; i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret,i3,t3,e3,l3me=figures(oid)
     base=dict(c); base.update(master.get(oid,{}))
-    if not base.get('beat'): base['beat']=(saleinfo.get(oid) or {}).get('beat','') or c.get('beat','')
+    if not base.get('beat'): base['beat']=(saleinfo.get(oid) or {}).get('beat','') or salebeat.get(oid,('',''))[1] or c.get('beat','')
     if not base.get('csr'): base['csr']=(saleinfo.get(oid) or {}).get('csr','') or c.get('csr','')
     cust.append({**base,'two':'No','gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid],2),'expiry':expiry,'net':round(gross-round(offer[oid],2)-expiry-c['lastinc'],2),'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'exp3':e3,'l3me':l3me,'inc':'Yes'})
 incmap={c['outlet']:c for c in cust}
@@ -172,7 +174,7 @@ for oid in sale4|set(incmap)|{o for o in set(exp3)|set(detail) if master.get(o,{
     if oid in incmap:
         ic=incmap[oid]
         base.update({'sun':ic['sun'],'addr':ic['addr'],'gross':ic['gross'],'order':ic['order'],'cmret':ic['cmret'],'offer':ic['offer'],'expiry':ic['expiry'],'lastinc':ic['lastinc'],'net':ic['net'],'prev3':ic['prev3'],'l3mo':ic['l3mo'],'l3mr':ic['l3mr'],'inv3':ic.get('inv3',[]),'ret3':ic.get('ret3',[]),'exp3':ic.get('exp3',[]),'l3me':ic.get('l3me',0),'inc':'Yes'})
-    if not base.get('beat'): base['beat']=(saleinfo.get(oid) or {}).get('beat','') or (incmap.get(oid) or {}).get('beat','')
+    if not base.get('beat'): base['beat']=(saleinfo.get(oid) or {}).get('beat','') or salebeat.get(oid,('',''))[1] or (incmap.get(oid) or {}).get('beat','')
     if not base.get('csr'): base['csr']=(saleinfo.get(oid) or {}).get('csr','') or (incmap.get(oid) or {}).get('csr','')
     allcust.append(base)
 allcust.sort(key=lambda x:x['name'])
