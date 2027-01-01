@@ -12,15 +12,15 @@ function calcParse(line){let qty=1,q=line.toUpperCase().trim();let m=q.match(/[,
 function calcRun(){const alias=JSON.parse(localStorage.getItem('calcAlias')||'{}');const prods=calcUniq();
 CALC=document.getElementById('calcTxt').value.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{
 const{q,qty}=calcParse(line);const cand=prods.map(p=>({p,s:calcScore(q,p)})).sort((a,b)=>b.s-a.s).slice(0,5);
-let sel='';if(alias[q]&&prods.some(p=>p.code==alias[q]))sel=alias[q];
-else if(cand[0]&&cand[0].s>=24&&(cand.length<2||cand[0].s-cand[1].s>=8))sel=cand[0].p.code;
-return{line,q,qty,cand,sel};});calcRender();}
-function calcPick(i,code){CALC[i].sel=code;const alias=JSON.parse(localStorage.getItem('calcAlias')||'{}');alias[CALC[i].q]=code;localStorage.setItem('calcAlias',JSON.stringify(alias));calcRender();}
+let sel='',sure=false;if(alias[q]&&prods.some(p=>p.code==alias[q])){sel=alias[q];sure=true;}
+else if(cand[0]){sel=cand[0].p.code;sure=cand[0].s>=24&&(cand.length<2||cand[0].s-cand[1].s>=8);}
+return{line,q,qty,cand,sel,sure};});calcRender();}
+function calcPick(i,code){CALC[i].sel=code;const alias=JSON.parse(localStorage.getItem('calcAlias')||'{}');alias[CALC[i].q]=code;CALC[i].sure=true;localStorage.setItem('calcAlias',JSON.stringify(alias));calcRender();}
 function calcRender(){const prods=calcUniq();let tt=0,tm=0;
 let h='<table style="width:100%;font-size:12px"><tr><th style="text-align:left">Line / Product</th><th>Box</th><th style="text-align:right">TP+VAT</th><th style="text-align:right">MRP</th></tr>';
 CALC.forEach((r,i)=>{const p=prods.find(x=>x.code==r.sel);const a=p?p.total*r.qty:0,b=p?p.mrp*r.qty:0;tt+=a;tm+=b;
 const opts='<option value="">-- select product --</option>'+r.cand.map(c=>'<option value="'+c.p.code+'"'+(c.p.code==r.sel?' selected':'')+'>'+c.p.name+' ('+fmt(c.p.total)+')</option>').join('');
-h+='<tr style="background:'+(p?'#fff':'#f8d7da')+'"><td><b>'+r.line+'</b><br><select onchange="calcPick('+i+',this.value)" style="max-width:190px;padding:4px">'+opts+'</select></td>'
+h+='<tr style="background:'+(p?(r.sure?'#fff':'#fde8e8'):'#f8d7da')+'"><td><b>'+r.line+'</b><br><select onchange="calcPick('+i+',this.value)" style="max-width:190px;padding:4px">'+opts+'</select>'+(p&&!r.sure?'<br><span style="color:#c0392b;font-weight:700">Please check this product is correct or not</span>':'')+'</td>'
 +'<td><input type="number" min="0" value="'+r.qty+'" style="width:48px;padding:4px" onchange="CALC['+i+'].qty=+this.value||0;calcRender()"></td>'
 +'<td style="text-align:right">'+fmt(a)+'</td><td style="text-align:right">'+fmt(b)+'</td></tr>';});
 h+='<tr style="font-weight:700;background:#dcefe6"><td>Total</td><td></td><td style="text-align:right">'+fmt(tt)+'</td><td style="text-align:right">'+fmt(tm)+'</td></tr></table>';
