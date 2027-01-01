@@ -24,7 +24,7 @@ h+='<tr style="font-weight:700;background:#dcefe6"><td>Total</td><td></td><td st
 const note=[CALC_SHOP||'Customer'].concat(CALC.map(r=>{const p=prods.find(x=>x.code==r.sel);return p?p.name+' - '+r.qty+' Box - '+fmt(p.total*r.qty):r.line+' - ?';})).concat(['Total: '+fmt(tt),'Note: Price may change slightly in the invoice.']).join('\n');h+='<div style="margin-top:10px"><b>Note / Chart</b><textarea id="calcNote" rows="'+(CALC.length+4)+'" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #0b6e4f;border-radius:8px">'+note+'</textarea><button onclick="calcCopy()" style="width:100%;padding:10px;margin-top:6px;background:#0b6e4f;color:#fff;border:0;border-radius:8px;font-weight:700">Copy Note</button></div>';document.getElementById('calcOut').innerHTML=h;}
 async function calcOCR(inp){const f=inp.files[0];if(!f)return;const msg=document.getElementById('calcMsg');msg.textContent='Reading photo, please wait...';
 try{const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f);});
-const r=await fetch('https://expiry-list-reader.noakhalibranchexpiry.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:data,mime:f.type||'image/jpeg',products:[]})});
+const r=await fetch('https://expiry-list-reader.noakhalibranchexpiry.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:data,mime:f.type||'image/jpeg',products:calcUniq().map(p=>p.name)})});
 const d=await r.json();if(!d.text)throw new Error(d.error||r.status);
 document.getElementById('calcTxt').value=d.text.trim();
 msg.textContent='Text received from photo. Fix any mistakes, then press Calculate.';
