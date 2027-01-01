@@ -287,7 +287,10 @@ allcust.sort(key=lambda x:x['name'])
 if mode=='full':
     json.dump({'date':now.strftime('%Y-%m-%d'),'months':months[:3],'sale':dict(prevsale),'ret':dict(prevret),'active':sorted(activeprev),'beat':{o:b for o,(ym,b) in salebeat.items()},'csr':salecsr,'detail':{o:lists3(o) for o in set(inv3)|set(ret3)|set(exp3)}},open(os.path.join(outdir,'prev3.json'),'w',encoding='utf-8'),separators=(',',':'))
     print('prev3 cache saved',len(activeprev))
-lastinv=datetime.datetime.strptime(lastinv[:10],'%Y-%m-%d').strftime('%d %b %Y')+(datetime.datetime.strptime(lastinv[11:16],'%H:%M').strftime(', %I:%M %p') if len(lastinv)>15 else '') if lastinv else ''
+if not lastinv:
+ try:lastinv=json.load(open(os.path.join(root,'all.json'),encoding='utf-8')).get('lastinv','')
+ except:lastinv=''
+lastinv=datetime.datetime.strptime(lastinv[:10],'%Y-%m-%d').strftime('%d %b %Y')+(datetime.datetime.strptime(lastinv[11:16],'%H:%M').strftime(', %I:%M %p') if len(lastinv)>15 else '') if lastinv and lastinv[4]=='-' else (lastinv or '')
 json.dump({'updated':now.strftime('%d %b %Y, %I:%M %p'),'lastinv':lastinv,'cust':allcust},open(os.path.join(outdir,'all.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 json.dump({'updated':now.strftime('%d %b %Y, %I:%M %p'),'cust':cust},open(os.path.join(outdir,'data.json'),'w',encoding='utf-8'),ensure_ascii=False)
 print('built',len(cust),'inc,',len(allcust),'all, gross total',sum(c['gross'] for c in cust))
