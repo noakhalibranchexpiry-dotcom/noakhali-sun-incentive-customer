@@ -91,6 +91,15 @@ _ev=_ded
 _ev.sort(key=lambda x:(x['date'],x['name']),reverse=True)
 _td=lastinv[:10]
 _f=lambda k:'%04d-%02d'%(int(YM[:4])-((int(YM[5:7])-k)<1),(int(YM[5:7])-k)%12 or 12)
+try:
+ _oldp=json.load(open(os.path.join(root,'price.json'),encoding='utf-8'))
+ _have={(e['date'],e['name'],e['old'],e['new']) for e in _ev}
+ for _e in _oldp.get('today',[])+_oldp.get('month',[])+_oldp.get('last3',[]):
+  _k=(_e['date'],_e['name'],_e['old'],_e['new'])
+  if _k not in _have: _ev.append(_e);_have.add(_k)
+ _ev.sort(key=lambda x:(x['date'],x['name']),reverse=True)
+ if not _td: _td=_oldp.get('updated','')
+except Exception as _ex: print('old price merge nai',_ex)
 json.dump({'updated':_td,'today':[e for e in _ev if e['date']==_td],'month':[e for e in _ev if e['date'][:7]==YM],'last3':[e for e in _ev if _f(3)<=e['date'][:7]<_f(0)]},open(os.path.join(outdir,'price.json'),'w',encoding='utf-8'),separators=(',',':'))
 print('price changes today',len([e for e in _ev if e['date']==_td]),'month',len(_ev))
 try:
