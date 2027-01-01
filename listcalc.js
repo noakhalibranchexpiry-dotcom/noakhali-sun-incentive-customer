@@ -11,11 +11,7 @@ function calcScore(q,p){const qt=q.split(' ').filter(Boolean),pt=p.name.toUpperC
 qt.forEach(t=>{if(/^[0-9.]+$/.test(t)){s+=pt.includes(t)?40:-60;return;}
 let best=0;pt.forEach((w,wi)=>{if(t.length==1&&wi>0)return;if(w==t)best=Math.max(best,30);else if(w.startsWith(t))best=Math.max(best,t.length==1?15:24);else if(t.startsWith(w)&&w.length>=3)best=Math.max(best,18);else{const d=lev(t,w);if(d<=2)best=Math.max(best,20-d*6);}});s+=best;});
 return s;}
-function calcParse(line){let qty=1,q=line.toUpperCase().trim();let m=q.match(/[-=xX*]\s*(\d+)\s*(BOX|BX)?$/);
-if(m){qty=+m[1];q=q.slice(0,m.index).trim();}
-else{const nums=q.match(/\d+(\.\d+)?/g)||[];m=q.match(/\s(\d+)\s*(BOX|BX)$/i)||(nums.length>=2?q.match(/\s(\d+)$/):null);
-if(m){qty=+m[1];q=q.slice(0,m.index).trim();}}
-q=q.replace(/[^A-Z0-9. ]/g,' ').replace(/\s+/g,' ').trim();return{q,qty};}
+function calcParse(line){let qty=1,q=line.toUpperCase().trim();let m=q.match(/[,;]\s*(\d+)\s*(BOX|BX)?$/)||q.match(/[-=xX*]\s*(\d+)\s*(BOX|BX)?$/);if(m){qty=+m[1];q=q.slice(0,m.index).trim();}else{const nums=q.match(/\d+(\.\d+)?/g)||[];m=q.match(/\s(\d+)\s*(BOX|BX)$/i)||(nums.length>=2?q.match(/\s(\d+)$/):null);if(m){qty=+m[1];q=q.slice(0,m.index).trim();}}q=q.replace(/([A-Z])(\d)/g,'$1 $2').replace(/(\d)([A-Z])/g,'$1 $2').replace(/\b(MG|MCG|ML|GM)\b/g,' ').replace(/[^A-Z0-9. ]/g,' ').replace(/\s+/g,' ').trim();return{q,qty};}
 function calcRun(){const alias=JSON.parse(localStorage.getItem('calcAlias')||'{}');const prods=calcUniq();
 CALC=document.getElementById('calcTxt').value.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{
 const{q,qty}=calcParse(line);const cand=prods.map(p=>({p,s:calcScore(q,p)})).sort((a,b)=>b.s-a.s).slice(0,5);
