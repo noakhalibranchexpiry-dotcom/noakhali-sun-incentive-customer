@@ -332,7 +332,9 @@ with open(os.path.join(dl,'7719.csv'),encoding='utf-8-sig') as fh:
         if not csr: continue
         typ=(r.get('Outlet_Type') or '').strip().lower()
         rem=(r.get('Remarks') or '').strip()
-        if typ=='credit': rem='Credit'
+        if typ=='credit':
+            if rem and 'credit' not in rem.lower(): continue
+            rem='Credit'
         elif typ=='cash':
             if not re.fullmatch(r'[\s,;.\-]*cash\s*(over\s*)?due[\s,;.\-]*',rem,re.I): continue
             rem='Cash Overdue'
