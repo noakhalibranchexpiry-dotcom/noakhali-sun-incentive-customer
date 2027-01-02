@@ -333,7 +333,7 @@ with open(os.path.join(dl,'7719.csv'),encoding='utf-8-sig') as fh:
         typ=(r.get('Outlet_Type') or '').strip().lower()
         rem=(r.get('Remarks') or '').strip()
         if typ=='credit':
-            if rem and 'credit' not in rem.lower(): continue
+            if rem and 'credit' not in rem.lower() and not re.search(r'\bait\b',rem,re.I): continue
             rem='Credit'
         elif typ=='cash':
             if not re.fullmatch(r'[\s,;.\-]*cash\s*(over\s*)?due[\s,;.\-]*',rem,re.I): continue
