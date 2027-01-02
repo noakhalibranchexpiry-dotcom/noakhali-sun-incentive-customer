@@ -272,10 +272,11 @@ for c in ref['inc']:
     if not base.get('csr'): base['csr']=(saleinfo.get(oid) or {}).get('csr','') or salecsr.get(oid,'') or c.get('csr','')
     cust.append({**base,'two':'No','gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid],2),'expiry':expiry,'net':round(gross-round(offer[oid],2)-expiry-c['lastinc'],2),'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'exp3':e3,'l3me':l3me,'inc':'Yes'})
 incmap={c['outlet']:c for c in cust}
+refmap={c['outlet']:c for c in ref.get('all',[])}
 allcust=[]
 for oid in sale4|set(incmap)|{o for o in set(exp3)|set(detail) if master.get(o,{}).get('csr','').lower().split(',')[0] in {'mhlnoakhali0'+str(i) for i in range(1,8)}}|{o for o,m in master.items() if m['created'].startswith(YM) and m['csr'].lower() in {'mhlnoakhali0'+str(i) for i in range(1,8)}}:
     i,t,e,gross,expiry,prev,l3mo,l3mr,order,cmret,i3,t3,e3,l3me=figures(oid)
-    fallback={k:incmap[oid].get(k,'') for k in ('outlet','name','sun','addr','owner','phone','type','beat','csr')} if oid in incmap else saleinfo.get(oid)
+    fallback={k:incmap[oid].get(k,'') for k in ('outlet','name','sun','addr','owner','phone','type','beat','csr')} if oid in incmap else saleinfo.get(oid) or ({'owner':'','phone':'','type':'','created':'',**refmap[oid]} if oid in refmap else None)
     if oid not in master and not fallback: continue
     base={**master.get(oid,fallback),'gross':gross,'order':order,'cmret':cmret,'offer':round(offer[oid],2),'expiry':expiry,'lastinc':0,'net':round(gross-round(offer[oid],2)-expiry,2),'prev3':prev,'l3mo':l3mo,'l3mr':l3mr,'inv':i,'ret':t,'inv3':i3,'ret3':t3,'exp':e,'exp3':e3,'l3me':l3me,'inc':'No'}
     if oid in incmap:
@@ -314,7 +315,7 @@ co=round(sum(c['order'] for c in allcust),2);cr=round(sum(c['cmret'] for c in al
 cso=round(sum(c['order'] for c in allcust if c.get('beat')),2);csrr=round(sum(c['cmret'] for c in allcust if c.get('beat')),2)
 nbn=sum(1 for c in allcust if not c.get('beat') and (c['order'] or c['cmret']))
 nbl=[c['outlet']+' '+str(c.get('name',''))[:18]+' '+str(round(c['order'])) for c in allcust if not c.get('beat') and (c['order'] or c['cmret'])][:10]
-drl=[o+' '+str(round(sum(inv[o].values()))) for o in inv if o not in outs][:10]
+drl=[o+' '+str(round(sum(inv[o].values()))) for o in inv if o not in outs and inv[o]][:10]
 nball=[c['outlet']+' '+str(c.get('name',''))[:22]+' '+str(round(c['order'])) for c in sorted(allcust,key=lambda x:x['outlet']) if not c.get('beat')]
 ok=(not nbn and di==0 and abs(dr)<=1 and abs(co-ba)<=1 and abs(cr-br)<=1 and abs(dvs-co-da)<=1 and abs(dvr-cr-dr)<=1 and si==bi+di and abs(sa-ba-da)<=1 and abs(ra-br-dr)<=1 and abs(sa-dvs)<=1 and abs(ra-dvr)<=1 and not unmap)
 chk={'ok':ok,'updated':now.strftime('%d %b %Y, %I:%M %p'),'sale_rows':sr,'sale_inv':si,'sale_amt':sa,'built_inv':bi,'built_amt':round(ba,2),'drop_inv':di,'drop_amt':da,'ret_rows':rr,'ret_amt':ra,'built_ret':round(br,2),'drop_ret':dr,'div_sale':round(dvs,2),'div_ret':round(dvr,2),'unmapped':len(unmap),'cust_order':co,'cust_ret':cr,'csr_order':cso,'csr_ret':csrr,'nobeat_amt':round(co-cso,2),'nobeat_ret':round(cr-csrr,2),'nobeat_n':nbn,'nobeat_list':nbl,'drop_list':drl,'nobeat_all':nball,'nobeat_total':len(nball)}
