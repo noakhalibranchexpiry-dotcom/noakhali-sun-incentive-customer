@@ -75,7 +75,7 @@ const dg={};due.forEach(r=>{const a=dg[r.csr]=dg[r.csr]||{csr:r.csr,cash:0,cn:0,
 const dlist=Object.values(dg).sort((x,y)=>(y.cash+y.cred)-(x.cash+x.cred));
 const legacy=due.filter(r=>r.days>365),top=due.filter(r=>r.days<=365).sort((x,y)=>y.out-x.out).slice(0,8);
 const li=(t,c)=>'<div style="padding:6px 8px;margin:4px 0;border-left:4px solid '+c+';background:#f9fafb;font-size:13px">'+t+'</div>';
-let h='<div class="name" style="margin-top:10px">আজকের Priority ('+maxd+' '+MN+')</div><div class="sub">মাসের কর্মদিবসের '+pace+'% গেছে, target-ও ওই অনুপাতে থাকা উচিত</div>';
+let h='<div class="name" style="margin-top:10px">আজকের Priority ('+maxd+' '+(CURD?MN:PM)+')</div><div class="sub">মাসের কর্মদিবসের '+pace+'% গেছে, target-ও ওই অনুপাতে থাকা উচিত</div>';
 h+='<b style="color:#b91c1c">1. Due Risk (7 দিনের বেশি)</b>';
 if(!dlist.length)h+=li('7 দিনের বেশি পুরানো due নাই, ভালো।','#16a34a');
 dlist.slice(0,5).forEach(a=>{h+=li('<b>'+a.csr+'</b>: '+(a.cn?'Cash '+fmt(a.cash)+' টাকা ('+a.cn+'টা) ':'')+(a.kn?'Credit overdue '+fmt(a.cred)+' টাকা ('+a.kn+'টা)':'')+', সবচেয়ে পুরানো '+a.max+' দিন<br>বলুন: আজই প্রতিটার collection-এর নির্দিষ্ট date নিন।','#b91c1c');});
